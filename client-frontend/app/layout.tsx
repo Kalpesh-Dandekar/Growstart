@@ -1,17 +1,19 @@
 import './globals.css';
-import Navbar from './components/Navbar';
+import { ReactNode } from 'react';
+import LayoutWrapper from './components/LayoutWrapper';
 
 export const metadata = {
   title: 'GrowStart',
   description: 'Smart Startup Growth Ecosystem',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <Navbar />
-        {children}
+      <body className="bg-sky-50 min-h-screen">
+        <LayoutWrapper>
+          {children}
+        </LayoutWrapper>
       </body>
     </html>
   );
