@@ -29,18 +29,38 @@ export default function RegisterPage() {
   const handleNext = () => setStep(step + 1);
   const handleBack = () => setStep(step - 1);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Account created successfully! 🚀");
-    setStep(1);
-    setFormData({
-      username: "",
-      email: "",
-      password: "",
-      startupName: "",
-      location: "",
-      startupField: "",
-    });
+
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        toast.success(data.message || "Account created successfully! 🚀");
+        setStep(1);
+        setFormData({
+          username: "",
+          email: "",
+          password: "",
+          startupName: "",
+          location: "",
+          startupField: "",
+        });
+      } else {
+        toast.error(data.message || "Something went wrong ❌");
+      }
+    } catch (err) {
+      toast.error("Server error. Please try again later.");
+      console.error(err);
+    }
   };
 
   return (
@@ -59,8 +79,12 @@ export default function RegisterPage() {
       >
         {/* Step Labels */}
         <div className="flex justify-between w-full mb-2 text-gray-600 text-sm md:text-base font-medium">
-          <span className={step >= 1 ? "text-orange-500 font-semibold" : ""}>Account Info</span>
-          <span className={step >= 2 ? "text-orange-500 font-semibold" : ""}>Startup Info</span>
+          <span className={step >= 1 ? "text-orange-500 font-semibold" : ""}>
+            Account Info
+          </span>
+          <span className={step >= 2 ? "text-orange-500 font-semibold" : ""}>
+            Startup Info
+          </span>
         </div>
 
         {/* Progress Bar */}
@@ -113,7 +137,11 @@ export default function RegisterPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute top-10 right-3 text-gray-500 hover:text-orange-500"
                 >
-                  {showPassword ? <AiOutlineEyeInvisible size={20} /> : <AiOutlineEye size={20} />}
+                  {showPassword ? (
+                    <AiOutlineEyeInvisible size={20} />
+                  ) : (
+                    <AiOutlineEye size={20} />
+                  )}
                 </button>
               </div>
               <button
@@ -171,7 +199,10 @@ export default function RegisterPage() {
 
         <p className="text-gray-600 mt-6 text-sm text-center">
           Already have an account?{" "}
-          <a href="/login" className="text-orange-500 hover:underline font-semibold">
+          <a
+            href="/login"
+            className="text-orange-500 hover:underline font-semibold"
+          >
             Login
           </a>
         </p>
@@ -180,12 +211,20 @@ export default function RegisterPage() {
       {/* Custom Animations */}
       <style jsx>{`
         @keyframes slowSpin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
+          0% {
+            transform: rotate(0deg);
+          }
+          100% {
+            transform: rotate(360deg);
+          }
         }
         @keyframes slowSpinReverse {
-          0% { transform: rotate(360deg); }
-          100% { transform: rotate(0deg); }
+          0% {
+            transform: rotate(360deg);
+          }
+          100% {
+            transform: rotate(0deg);
+          }
         }
         .animate-slowSpin {
           animation: slowSpin 60s linear infinite;
@@ -199,9 +238,21 @@ export default function RegisterPage() {
 }
 
 // Reusable Input Component
-const InputField = ({ id, label, type, placeholder, value, onChange }: any) => (
+const InputField = ({
+  id,
+  label,
+  type,
+  placeholder,
+  value,
+  onChange,
+}: any) => (
   <div className="flex flex-col mb-4 w-full">
-    <label htmlFor={id} className="mb-1 font-medium text-gray-800 text-base">{label}</label>
+    <label
+      htmlFor={id}
+      className="mb-1 font-medium text-gray-800 text-base"
+    >
+      {label}
+    </label>
     <input
       type={type}
       id={id}
