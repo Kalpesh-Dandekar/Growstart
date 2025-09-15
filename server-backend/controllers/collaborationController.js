@@ -1,80 +1,125 @@
-const User = require("../models/User");
 const Collaboration = require("../models/Collaboration");
+const User = require("../models/user");
 
-// Get potential collaborators
-const getPotentialCollaborators = async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    // Find users in the same field but exclude current user
-    const collaborators = await User.find({
-      _id: { $ne: user._id },
-      startupField: user.startupField,
-    }).select("username startupName location startupField");
-
-    res.status(200).json({ collaborators });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Get my collaborations
-const getMyCollaborations = async (req, res) => {
-  try {
-    const collaborations = await Collaboration.find({
-      $or: [{ requester: req.user._id }, { collaborator: req.user._id }],
-      status: "accepted",
-    })
-      .populate("requester", "username startupName location startupField")
-      .populate("collaborator", "username startupName location startupField");
-
-    // Map collaborations to show the other collaborator info
-    const mapped = collaborations.map((c) => {
-      const other =
-        c.requester._id.toString() === req.user._id.toString()
-          ? c.collaborator
-          : c.requester;
-      return other;
-    });
-
-    res.status(200).json({ collaborations: mapped });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
-};
-
-// Request collaboration
-const requestCollaboration = async (req, res) => {
+// ✅ Send a collaboration request
+exports.sendRequest = async (req, res) => {
   try {
     const { collaboratorId } = req.body;
-    if (!collaboratorId) return res.status(400).json({ message: "Collaborator ID required" });
+    const requesterId = req.user.id;
 
-    // Prevent duplicate requests
+    // Prevent sending request to self
+    if (requesterId === collaboratorId)
+      return res.status(400).json({ message: "Cannot send request to yourself" });
+
+    // Check if request already exists
     const existing = await Collaboration.findOne({
-      requester: req.user._id,
+      requester: requesterId,
       collaborator: collaboratorId,
     });
+
     if (existing) return res.status(400).json({ message: "Request already sent" });
 
-    const collaboration = new Collaboration({
-      requester: req.user._id,
+    const collab = await Collaboration.create({
+      requester: requesterId,
       collaborator: collaboratorId,
       status: "pending",
     });
-    await collaboration.save();
 
-    res.status(201).json({ message: "Collaboration request sent" });
-  } catch (error) {
-    console.error(error);
+    res.status(201).json(collab);
+  } catch (err) {
+    console.error("Send request error:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
 
-module.exports = {
-  getPotentialCollaborators,
-  getMyCollaborations,
-  requestCollaboration,
+// ✅ Accept a collaboration request
+exports.acceptRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const collab = await Collaboration.findById(id);
+    if (!collab) return res.status(404).json({ message: "Request not found" });
+
+    // Only collaborator can accept
+    if (collab.collaborator.toString() !== req.user.id)
+      return res.status(403).json({ message: "Not authorized" });
+
+    collab.status = "accepted";
+    await collab.save();
+
+    res.json(collab);
+  } catch (err) {
+    console.error("Accept request error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Decline a collaboration request
+exports.declineRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const collab = await Collaboration.findById(id);
+    if (!collab) return res.status(404).json({ message: "Request not found" });
+
+    // Only collaborator can decline
+    if (collab.collaborator.toString() !== req.user.id)
+      return res.status(403).json({ message: "Not authorized" });
+
+    collab.status = "declined";
+    await collab.save();
+
+    res.json(collab);
+  } catch (err) {
+    console.error("Decline request error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Get potential collaborators (all users except current)
+exports.getPotentialCollaborators = async (req, res) => {
+  try {
+    const users = await User.find({ _id: { $ne: req.user.id } }).select(
+      "-password"
+    );
+    res.json(users);
+  } catch (err) {
+    console.error("Get potential collaborators error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Get my collaborations
+exports.getMyCollaborations = async (req, res) => {
+  try {
+    const collaborations = await Collaboration.find({
+      $or: [
+        { requester: req.user.id, status: "accepted" },
+        { collaborator: req.user.id, status: "accepted" },
+      ],
+    })
+      .populate("requester", "name startupName city field")
+      .populate("collaborator", "name startupName city field");
+
+    res.json(collaborations);
+  } catch (err) {
+    console.error("Get my collaborations error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ✅ Get collaboration requests for current user
+exports.getRequests = async (req, res) => {
+  try {
+    const requests = await Collaboration.find({
+      collaborator: req.user.id,
+      status: "pending",
+    })
+      .populate("requester", "name startupName city field");
+
+    res.json(requests);
+  } catch (err) {
+    console.error("Get requests error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
 };

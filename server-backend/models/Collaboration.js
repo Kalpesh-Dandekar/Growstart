@@ -9,4 +9,5 @@ const collaborationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("Collaboration", collaborationSchema);
+// ✅ Prevent OverwriteModelError
+module.exports = mongoose.models.Collaboration || mongoose.model("Collaboration", collaborationSchema);

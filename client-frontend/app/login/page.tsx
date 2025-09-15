@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-// For App Router in Next.js 13+, use useRouter from "next/navigation"
 import { useRouter } from "next/navigation";
 import AOS from "aos";
 import "aos/dist/aos.css";
@@ -43,7 +42,6 @@ const LoginPage = () => {
         alert(data.message || "Login failed ❌");
       } else {
         alert("Login successful ✅");
-        // ✅ Save token and user data
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
         router.push("/dashboard");
@@ -57,72 +55,81 @@ const LoginPage = () => {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-sky-100 via-white to-sky-50 flex items-center justify-center pt-20 font-poppins relative overflow-hidden">
-      <div className="absolute top-[-80px] left-[-80px] w-64 h-64 bg-yellow-200 rounded-full opacity-30 animate-pulse"></div>
-      <div className="absolute bottom-[-100px] right-[-100px] w-80 h-80 bg-orange-200 rounded-full opacity-20 animate-pulse"></div>
+    <main className="min-h-screen bg-gray-900 flex items-center justify-center pt-20 font-poppins relative overflow-hidden">
+      {/* Glowing background blobs */}
+      <div className="absolute top-[-80px] left-[-80px] w-64 h-64 bg-pink-500 rounded-full opacity-30 blur-3xl animate-pulse"></div>
+      <div className="absolute bottom-[-100px] right-[-100px] w-80 h-80 bg-purple-600 rounded-full opacity-20 blur-3xl animate-pulse"></div>
 
       <div
-        className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl p-12 relative z-10"
+        className="w-full max-w-3xl bg-gray-800/70 border border-gray-700 rounded-3xl shadow-2xl p-12 relative z-10 hover:border-pink-500/50 transition"
         data-aos="fade-up"
       >
-        <h2 className="text-4xl font-bold mb-10 text-yellow-400 text-center">
+        <h2 className="text-4xl font-extrabold mb-10 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-center">
           Welcome Back
         </h2>
 
-        <form className="space-y-6 text-black" onSubmit={handleLogin}>
+        <form className="space-y-6" onSubmit={handleLogin}>
+          {/* Username */}
           <div>
-            <label className="block mb-2 text-gray-800 font-medium">Username</label>
+            <label className="block mb-2 text-gray-300 font-medium">Username</label>
             <input
               type="text"
               placeholder="Enter your username"
-              className="w-full rounded-xl bg-white border border-gray-300 px-6 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition"
+              className="w-full rounded-xl bg-gray-900 border border-gray-700 px-6 py-3 placeholder-gray-500 text-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-500"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />
           </div>
 
+          {/* Startup Name */}
           <div>
-            <label className="block mb-2 text-gray-800 font-medium">Startup Name</label>
+            <label className="block mb-2 text-gray-300 font-medium">Startup Name</label>
             <input
               type="text"
               placeholder="Enter your startup name"
-              className="w-full rounded-xl bg-white border border-gray-300 px-6 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition"
+              className="w-full rounded-xl bg-gray-900 border border-gray-700 px-6 py-3 placeholder-gray-500 text-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-500"
               required
               value={startupName}
               onChange={(e) => setStartupName(e.target.value)}
             />
           </div>
 
+          {/* Password */}
           <div className="relative">
-            <label className="block mb-2 text-gray-800 font-medium">Password</label>
+            <label className="block mb-2 text-gray-300 font-medium">Password</label>
             <input
               type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
-              className="w-full rounded-xl bg-white border border-gray-300 px-6 py-3 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition"
+              className="w-full rounded-xl bg-gray-900 border border-gray-700 px-6 py-3 placeholder-gray-500 text-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-500"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
             <div
-              className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
+              className="absolute right-4 top-[42px] cursor-pointer text-gray-400 hover:text-pink-400 transition"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <AiOutlineEyeInvisible size={22} /> : <AiOutlineEye size={22} />}
             </div>
           </div>
 
+          {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-orange-400 hover:bg-orange-500 text-white font-semibold py-3 rounded-xl shadow-md transition disabled:opacity-50"
+            className="w-full bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 hover:opacity-90 text-white font-semibold py-3 rounded-xl shadow-md transition disabled:opacity-50"
           >
             {loading ? "Logging in..." : "Login"}
           </button>
 
-          <p className="text-center text-gray-700">
+          {/* Register Link */}
+          <p className="text-center text-gray-400">
             Don’t have an account?{" "}
-            <a href="/register" className="text-yellow-500 hover:underline font-semibold">
+            <a
+              href="/register"
+              className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 hover:underline font-semibold"
+            >
               Register
             </a>
           </p>

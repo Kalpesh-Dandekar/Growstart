@@ -19,10 +19,14 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
       {showNavbar ? (
         <>
           <Navbar />
-          <main className="pt-16 bg-sky-50 min-h-screen">{children}</main>
+          {/* Public pages (Landing, Login, Register) */}
+          <main className="pt-16 bg-gray-900 text-white min-h-screen">
+            {children}
+          </main>
         </>
       ) : (
-        <div className="flex bg-sky-50 min-h-screen">
+        /* Private pages (Dashboard + others) */
+        <div className="flex bg-gray-900 text-white min-h-screen">
           <Sidebar />
           <main className="flex-1 ml-72 p-8">{children}</main>
         </div>

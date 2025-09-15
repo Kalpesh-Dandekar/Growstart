@@ -1,19 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
-
-  // Track scroll to add shadow on navbar
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -22,16 +13,16 @@ export default function Navbar() {
   ];
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-md transition-shadow duration-300 ${
-        scrolled ? "bg-white/80 shadow-lg" : "bg-white/70"
-      }`}
-    >
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent border-b border-transparent">
       <div className="max-w-7xl mx-auto px-8 py-4 flex justify-between items-center">
-        
         {/* Logo */}
-        <div className="text-4xl font-bold text-orange-500 cursor-pointer select-none transform transition hover:scale-105">
-          <Link href="/">GrowStart</Link>
+        <div className="text-4xl font-bold cursor-pointer select-none transform transition hover:scale-110">
+          <Link
+            href="/"
+            className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-500 drop-shadow-lg"
+          >
+            GrowStart
+          </Link>
         </div>
 
         {/* Navigation Links */}
@@ -40,8 +31,11 @@ export default function Navbar() {
             <Link
               key={href}
               href={href}
-              className={`text-xl font-semibold px-5 py-2 rounded-md transition transform duration-200 hover:-translate-y-1 hover:text-orange-500 hover:underline
-                ${pathname === href ? "text-orange-500 underline" : "text-black"}`}
+              className={`text-lg font-semibold px-5 py-2 rounded-md transition duration-300 transform hover:-translate-y-1 ${
+                pathname === href
+                  ? "text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-500 underline"
+                  : "text-gray-200 hover:text-transparent hover:bg-clip-text hover:bg-gradient-to-r from-orange-400 via-pink-500 to-purple-500"
+              }`}
             >
               {label}
             </Link>
