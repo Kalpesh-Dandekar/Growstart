@@ -1,7 +1,8 @@
 const express = require("express");
-const { protect } = require("../middleware/authMiddleware");
-const { updateEmail, updatePassword } = require("../controllers/settingsController");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");  // ✅ default import
+const { updateEmail, updatePassword } = require("../controllers/settingsController");
 
 // Update email
 router.put("/email", protect, updateEmail);

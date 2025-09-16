@@ -1,21 +1,19 @@
 const express = require("express");
 const router = express.Router();
-const collaborationController = require("../controllers/collaborationController");
-const { protect } = require("../middleware/authMiddleware"); // ✅ Correct import
+const protect = require("../middleware/authMiddleware");  // ✅ fixed import
 
-// All routes require authentication
-router.use(protect);
+const {
+  getPotential,
+  getMyCollabs,
+  getRequests,
+  sendRequest,
+  respondRequest,
+} = require("../controllers/collaborationController");
 
-// Send request
-router.post("/request", collaborationController.sendRequest);
-
-// Accept / Decline request
-router.put("/accept/:id", collaborationController.acceptRequest);
-router.put("/decline/:id", collaborationController.declineRequest);
-
-// Get lists
-router.get("/potential", collaborationController.getPotentialCollaborators);
-router.get("/my", collaborationController.getMyCollaborations);
-router.get("/requests", collaborationController.getRequests);
+router.get("/potential", protect, getPotential);
+router.get("/my", protect, getMyCollabs);
+router.get("/requests", protect, getRequests);
+router.post("/send", protect, sendRequest);
+router.put("/respond", protect, respondRequest);
 
 module.exports = router;
