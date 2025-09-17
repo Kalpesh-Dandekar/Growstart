@@ -1,7 +1,38 @@
 const Collaboration = require("../models/Collaboration");
 const User = require("../models/user");
 
-// @desc Get potential collaborators (exclude myself + existing collabs/requests)
+// ✅ Get my collaborations (Pending + Accepted)
+const getMyCollabs = async (req, res) => {
+  try {
+    const collabs = await Collaboration.find({
+      $or: [{ requester: req.user._id }, { receiver: req.user._id }],
+    })
+      .populate("requester", "username startupName startupField location email")
+      .populate("receiver", "username startupName startupField location email");
+
+    res.json(collabs);
+  } catch (error) {
+    console.error("My collabs error:", error);
+    res.status(500).json({ message: "Failed to fetch collaborations ❌" });
+  }
+};
+
+// ✅ Get collaboration requests
+const getRequests = async (req, res) => {
+  try {
+    const requests = await Collaboration.find({
+      receiver: req.user._id,
+      status: "Pending",
+    }).populate("requester", "username startupName startupField location email");
+
+    res.json(requests);
+  } catch (error) {
+    console.error("Requests error:", error);
+    res.status(500).json({ message: "Failed to fetch requests ❌" });
+  }
+};
+
+// ✅ Get potential collaborators
 const getPotential = async (req, res) => {
   try {
     const collabUsers = await Collaboration.find({
@@ -15,7 +46,7 @@ const getPotential = async (req, res) => {
     });
 
     const potential = await User.find({ _id: { $nin: [...excludedIds] } }).select(
-      "username startupName location startupField"
+      "username startupName startupField location email"
     );
 
     res.json(potential);
@@ -25,39 +56,7 @@ const getPotential = async (req, res) => {
   }
 };
 
-// @desc Get my collaborations (Accepted)
-const getMyCollabs = async (req, res) => {
-  try {
-    const collabs = await Collaboration.find({
-      $or: [{ requester: req.user._id }, { receiver: req.user._id }],
-      status: "Accepted",
-    })
-      .populate("requester", "username startupName location startupField")
-      .populate("receiver", "username startupName location startupField");
-
-    res.json(collabs);
-  } catch (error) {
-    console.error("My collabs error:", error);
-    res.status(500).json({ message: "Failed to fetch collaborations ❌" });
-  }
-};
-
-// @desc Get collaboration requests (Pending, where I am receiver)
-const getRequests = async (req, res) => {
-  try {
-    const requests = await Collaboration.find({
-      receiver: req.user._id,
-      status: "Pending",
-    }).populate("requester", "username startupName location startupField");
-
-    res.json(requests);
-  } catch (error) {
-    console.error("Requests error:", error);
-    res.status(500).json({ message: "Failed to fetch requests ❌" });
-  }
-};
-
-// @desc Send collaboration request
+// ✅ Send request
 const sendRequest = async (req, res) => {
   try {
     const { receiverId } = req.body;
@@ -81,10 +80,10 @@ const sendRequest = async (req, res) => {
   }
 };
 
-// @desc Accept or Decline a request
+// ✅ Respond to request
 const respondRequest = async (req, res) => {
   try {
-    const { requestId, action } = req.body; // action = "Accepted" or "Declined"
+    const { requestId, action } = req.body;
 
     const collab = await Collaboration.findOne({
       _id: requestId,
@@ -104,9 +103,9 @@ const respondRequest = async (req, res) => {
 };
 
 module.exports = {
-  getPotential,
   getMyCollabs,
   getRequests,
+  getPotential,
   sendRequest,
-  respondRequest, // ✅ consistent export
+  respondRequest,
 };

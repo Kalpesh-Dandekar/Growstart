@@ -6,11 +6,10 @@ const userSchema = new mongoose.Schema(
     startupName: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    location: { type: String },       // optional, you used this in controller
-    startupField: { type: String },   // optional, you used this in controller
+    location: { type: String },       
+    startupField: { type: String },   
   },
   { timestamps: true }
 );
 
-// ✅ Prevent OverwriteModelError
 module.exports = mongoose.models.User || mongoose.model("User", userSchema);

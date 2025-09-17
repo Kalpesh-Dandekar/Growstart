@@ -1,20 +1,25 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { UserPlus, MessageCircle, Inbox, Users, Handshake } from "lucide-react";
 
 const API_BASE = "http://localhost:5000/api/collaboration";
 
-const CollaborationPage = () => {
-  const [activeTab, setActiveTab] = useState<"potential" | "my" | "requests">("potential");
+export default function CollaborationPage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"potential" | "my" | "requests">(
+    "potential"
+  );
   const [search, setSearch] = useState("");
   const [potential, setPotential] = useState<any[]>([]);
   const [myCollabs, setMyCollabs] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
   const fetchData = async () => {
     try {
@@ -41,7 +46,6 @@ const CollaborationPage = () => {
     if (token) fetchData();
   }, [token]);
 
-  // --- ACTION HANDLERS ---
   const sendRequest = async (receiverId: string) => {
     try {
       await fetch(`${API_BASE}/send`, {
@@ -52,13 +56,16 @@ const CollaborationPage = () => {
         },
         body: JSON.stringify({ receiverId }),
       });
-      fetchData(); // refresh
+      fetchData();
     } catch (err) {
       console.error("Send request error:", err);
     }
   };
 
-  const respondRequest = async (requestId: string, action: "Accepted" | "Declined") => {
+  const respondRequest = async (
+    requestId: string,
+    action: "Accepted" | "Declined"
+  ) => {
     try {
       await fetch(`${API_BASE}/respond`, {
         method: "PUT",
@@ -68,13 +75,12 @@ const CollaborationPage = () => {
         },
         body: JSON.stringify({ requestId, action }),
       });
-      fetchData(); // refresh
+      fetchData();
     } catch (err) {
       console.error("Respond request error:", err);
     }
   };
 
-  // --- UI ---
   const filteredPotential = potential.filter(
     (c) =>
       c.username?.toLowerCase().includes(search.toLowerCase()) ||
@@ -91,7 +97,9 @@ const CollaborationPage = () => {
       <div>
         <h3 className="font-semibold text-lg text-white">{c.username}</h3>
         <p className="text-gray-300">{c.startupName}</p>
-        <p className="text-gray-400 text-sm">{c.location} | {c.startupField}</p>
+        <p className="text-gray-400 text-sm">
+          {c.location} | {c.startupField}
+        </p>
 
         {type === "my" && (
           <span className="mt-2 inline-block px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-sm">
@@ -114,7 +122,10 @@ const CollaborationPage = () => {
             >
               <UserPlus className="w-4 h-4" /> Request
             </button>
-            <button className="flex-1 px-3 py-2 bg-gray-700 text-gray-200 rounded-xl flex items-center justify-center gap-1 hover:bg-gray-600 transition">
+            <button
+              onClick={() => router.push(`/chats?userId=${c._id}`)}
+              className="flex-1 px-3 py-2 bg-gray-700 text-gray-200 rounded-xl flex items-center justify-center gap-1 hover:bg-gray-600 transition"
+            >
               <MessageCircle className="w-4 h-4" /> Message
             </button>
           </>
@@ -136,7 +147,10 @@ const CollaborationPage = () => {
           </>
         )}
         {type === "my" && (
-          <button className="flex-1 px-3 py-2 bg-gray-700 text-gray-200 rounded-xl flex items-center justify-center gap-1 hover:bg-gray-600 transition">
+          <button
+            onClick={() => router.push(`/chats?userId=${c._id}`)}
+            className="flex-1 px-3 py-2 bg-gray-700 text-gray-200 rounded-xl flex items-center justify-center gap-1 hover:bg-gray-600 transition"
+          >
             <MessageCircle className="w-4 h-4" /> Chat
           </button>
         )}
@@ -146,13 +160,30 @@ const CollaborationPage = () => {
 
   return (
     <main className="min-h-screen bg-gray-900 p-8 font-poppins text-white">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="max-w-6xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="max-w-6xl mx-auto"
+      >
         {/* Tabs */}
         <div className="flex gap-4 mb-6">
           {[
-            { id: "potential", label: "Potential Collaborators", icon: <Users className="w-5 h-5" /> },
-            { id: "my", label: "My Collaborations", icon: <Handshake className="w-5 h-5" /> },
-            { id: "requests", label: "Collaboration Requests", icon: <Inbox className="w-5 h-5" /> },
+            {
+              id: "potential",
+              label: "Potential Collaborators",
+              icon: <Users className="w-5 h-5" />,
+            },
+            {
+              id: "my",
+              label: "My Collaborations",
+              icon: <Handshake className="w-5 h-5" />,
+            },
+            {
+              id: "requests",
+              label: "Collaboration Requests",
+              icon: <Inbox className="w-5 h-5" />,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -184,14 +215,14 @@ const CollaborationPage = () => {
           <p className="text-gray-400">Loading...</p>
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
-            {activeTab === "potential" && filteredPotential.map((c) => renderCard(c, "potential"))}
+            {activeTab === "potential" &&
+              filteredPotential.map((c) => renderCard(c, "potential"))}
             {activeTab === "my" && myCollabs.map((c) => renderCard(c, "my"))}
-            {activeTab === "requests" && requests.map((c) => renderCard(c, "requests"))}
+            {activeTab === "requests" &&
+              requests.map((c) => renderCard(c, "requests"))}
           </div>
         )}
       </motion.div>
     </main>
   );
-};
-
-export default CollaborationPage;
+}

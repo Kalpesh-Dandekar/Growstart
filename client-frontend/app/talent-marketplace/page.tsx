@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Users, Search, Briefcase, UserPlus, Eye, Filter } from "lucide-react";
+
+const API_BASE = "http://localhost:5000/api/talent"; // ✅ switch later
 
 // Dummy applicants
 const dummyApplicants = [
@@ -17,17 +19,40 @@ const dummyJobs = [
   { id: "102", startup: "HealthPlus", title: "ML Engineer", skills: ["Python", "TensorFlow"], criteria: "MSc/PhD", salary: "₹10-15 LPA" },
 ];
 
-const TalentMarketplacePage = () => {
+export default function TalentMarketplacePage() {
   const [activeTab, setActiveTab] = useState<"profiles" | "search" | "jobs">("profiles");
   const [search, setSearch] = useState("");
+  const [applicants, setApplicants] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
 
-  // Filter applicants for search
-  const filteredApplicants = dummyApplicants.filter(
+  // 🔹 For now, load dummy data. Later replace with fetch(API_BASE/…)
+  useEffect(() => {
+    // set from dummy
+    setApplicants(dummyApplicants);
+    setJobs(dummyJobs);
+
+    // Example fetch (commented for now)
+    /*
+    const fetchData = async () => {
+      const [aRes, jRes] = await Promise.all([
+        fetch(`${API_BASE}/applicants`),
+        fetch(`${API_BASE}/jobs`),
+      ]);
+      setApplicants(await aRes.json());
+      setJobs(await jRes.json());
+    };
+    fetchData();
+    */
+  }, []);
+
+  // 🔍 Filter applicants
+  const filteredApplicants = applicants.filter(
     (a) =>
       a.name.toLowerCase().includes(search.toLowerCase()) ||
-      a.skills.some((s) => s.toLowerCase().includes(search.toLowerCase()))
+      a.skills.some((s: string) => s.toLowerCase().includes(search.toLowerCase()))
   );
 
+  // Applicant Card
   const renderApplicantCard = (a: any) => (
     <motion.div
       key={a.id}
@@ -44,7 +69,9 @@ const TalentMarketplacePage = () => {
           )}
         </h3>
         <p className="text-gray-300">{a.title}</p>
-        <p className="text-gray-400 text-sm">{a.experience} • {a.rate}</p>
+        <p className="text-gray-400 text-sm">
+          {a.experience} • {a.rate}
+        </p>
         <div className="flex flex-wrap gap-2 mt-3">
           {a.skills.map((skill: string, idx: number) => (
             <span key={idx} className="px-2 py-1 bg-gray-700/60 text-pink-400 text-xs rounded-full border border-pink-500/30">
@@ -64,6 +91,7 @@ const TalentMarketplacePage = () => {
     </motion.div>
   );
 
+  // Job Card
   const renderJobCard = (j: any) => (
     <motion.div
       key={j.id}
@@ -132,7 +160,7 @@ const TalentMarketplacePage = () => {
         {/* Content */}
         <div className="grid md:grid-cols-2 gap-6">
           {activeTab === "profiles" && filteredApplicants.map((a) => renderApplicantCard(a))}
-          {activeTab === "jobs" && dummyJobs.map((j) => renderJobCard(j))}
+          {activeTab === "jobs" && jobs.map((j) => renderJobCard(j))}
           {activeTab === "search" && (
             <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md p-6 text-gray-300">
               <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
@@ -145,6 +173,4 @@ const TalentMarketplacePage = () => {
       </motion.div>
     </main>
   );
-};
-
-export default TalentMarketplacePage;
+}
