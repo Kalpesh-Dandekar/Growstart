@@ -3,8 +3,8 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 
 // Helper: Generate JWT
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, role) => {
+  return jwt.sign({ id, role }, process.env.JWT_SECRET, {
     expiresIn: "30d",
   });
 };
@@ -12,8 +12,25 @@ const generateToken = (id) => {
 // @desc    Register User
 const registerUser = async (req, res) => {
   try {
-    const { username, email, password, startupName, location, startupField } = req.body;
+    const {
+      username,
+      email,
+      password,
+      role,
+      startupName,
+      location,
+      startupField,
+      skills,
+      experience,
+      rate,
+    } = req.body;
 
+    // check required role
+    if (!role || !["freelancer", "startup"].includes(role)) {
+      return res.status(400).json({ message: "Role must be freelancer or startup ❌" });
+    }
+
+    // hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -21,14 +38,29 @@ const registerUser = async (req, res) => {
       username,
       email,
       password: hashedPassword,
-      startupName,
-      location,
-      startupField,
+      role,
+      // Startup fields
+      startupName: role === "startup" ? startupName : undefined,
+      location: role === "startup" ? location : undefined,
+      startupField: role === "startup" ? startupField : undefined,
+      // Freelancer fields
+      skills: role === "freelancer" ? skills : undefined,
+      experience: role === "freelancer" ? experience : undefined,
+      rate: role === "freelancer" ? rate : undefined,
     });
 
     await newUser.save();
 
-    res.status(201).json({ message: "User registered successfully ✅" });
+    res.status(201).json({
+      message: "User registered successfully ✅",
+      token: generateToken(newUser._id, newUser.role),
+      user: {
+        id: newUser._id,
+        username: newUser.username,
+        email: newUser.email,
+        role: newUser.role,
+      },
+    });
   } catch (error) {
     console.error("Register error:", error);
     res.status(500).json({ message: "Server error ⚠️" });
@@ -38,9 +70,9 @@ const registerUser = async (req, res) => {
 // @desc    Login User
 const loginUser = async (req, res) => {
   try {
-    const { username, startupName, password } = req.body;
+    const { email, password } = req.body;
 
-    const user = await User.findOne({ username, startupName });
+    const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials ❌" });
     }
@@ -52,14 +84,17 @@ const loginUser = async (req, res) => {
 
     res.status(200).json({
       message: "Login successful ✅",
-      token: generateToken(user._id),
+      token: generateToken(user._id, user.role),
       user: {
         id: user._id,
         username: user.username,
-        startupName: user.startupName,
         email: user.email,
-        location: user.location,
+        role: user.role,
+        startupName: user.startupName,
         startupField: user.startupField,
+        skills: user.skills,
+        experience: user.experience,
+        rate: user.rate,
       },
     });
   } catch (error) {

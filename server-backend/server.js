@@ -34,6 +34,13 @@ const settingsRoutes = require("./routes/settingsRoutes");
 const collaborationRoutes = require("./routes/collaborationRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const talentRoutes = require("./routes/talentRoutes");
+const marketingRoutes = require("./routes/marketingRoutes");
+
+// ⭐ New: Pathway Routes
+const pathwayRoutes = require("./routes/pathwayRoutes");
+
+// ⭐ New: AI Advisor Route
+const aiAdvisorRoutes = require("./routes/aiAdvisor"); // <--- ADD THIS
 
 // Mount routes
 app.use("/api/auth", authRoutes);
@@ -42,6 +49,13 @@ app.use("/api/settings", settingsRoutes);
 app.use("/api/collaboration", collaborationRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/talent", talentRoutes);
+app.use("/api/marketing", marketingRoutes);
+
+// ⭐ Mount Pathway
+app.use("/api/pathway", pathwayRoutes);
+
+// ⭐ Mount AI Advisor
+app.use("/api/ai", aiAdvisorRoutes); // <--- ADD THIS
 
 // Default route
 app.get("/", (req, res) => res.send("🚀 API is running..."));

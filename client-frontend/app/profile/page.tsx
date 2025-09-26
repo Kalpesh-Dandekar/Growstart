@@ -7,6 +7,12 @@ import {
   HiOutlineUser,
   HiOutlineOfficeBuilding,
   HiOutlineGlobeAlt,
+  HiOutlineMail,
+  HiOutlinePhone,
+  HiOutlineLocationMarker,
+  HiOutlineBriefcase,
+  HiOutlineCalendar,
+  HiOutlineUsers,
 } from "react-icons/hi";
 import { FaLinkedin, FaTwitter, FaInstagram, FaFacebook } from "react-icons/fa";
 
@@ -19,11 +25,20 @@ interface SocialLinks {
 
 interface Profile {
   username: string;
+  founderName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
   startupName: string;
   description: string;
   website?: string;
   socialLinks?: SocialLinks;
   logo?: string;
+  industry?: string;
+  location?: string;
+  foundedYear?: string;
+  teamSize?: string;
+  stage?: string;
+  milestones?: string[];
 }
 
 const socialIcons: Record<keyof SocialLinks, JSX.Element> = {
@@ -41,6 +56,9 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [formData, setFormData] = useState<Profile>({
     username: "",
+    founderName: "",
+    contactEmail: "",
+    contactPhone: "",
     startupName: "",
     description: "",
     website: "",
@@ -51,10 +69,18 @@ export default function ProfilePage() {
       facebook: "",
     },
     logo: "",
+    industry: "",
+    location: "",
+    foundedYear: "",
+    teamSize: "",
+    stage: "Idea", // ✅ default set here
+    milestones: [],
   });
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
+  // ✅ Fetch profile
   useEffect(() => {
     const fetchProfile = async () => {
       if (!token) {
@@ -67,18 +93,18 @@ export default function ProfilePage() {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = res.data.profile || res.data;
+
         setFormData({
-          username: data.username || "",
-          startupName: data.startupName || "",
-          description: data.description || "",
-          website: data.website || "",
+          ...formData,
+          ...data,
+          stage: data.stage || "Idea", // ✅ fallback if missing
           socialLinks: {
             linkedin: data.socialLinks?.linkedin || "",
             twitter: data.socialLinks?.twitter || "",
             instagram: data.socialLinks?.instagram || "",
             facebook: data.socialLinks?.facebook || "",
           },
-          logo: data.logo || "",
+          milestones: data.milestones || [],
         });
         setProfile(data);
       } catch (err) {
@@ -92,8 +118,9 @@ export default function ProfilePage() {
     fetchProfile();
   }, [token]);
 
+  // ✅ Handle input changes (supports input, textarea, select)
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
     if (name.startsWith("socialLinks.")) {
@@ -107,29 +134,41 @@ export default function ProfilePage() {
     }
   };
 
+  // ✅ Milestones handling
+  const handleMilestoneChange = (index: number, value: string) => {
+    const updated = [...(formData.milestones || [])];
+    updated[index] = value;
+    setFormData((prev) => ({ ...prev, milestones: updated }));
+  };
+
+  const addMilestone = () => {
+    setFormData((prev) => ({
+      ...prev,
+      milestones: [...(prev.milestones || []), ""],
+    }));
+  };
+
+  const removeMilestone = (index: number) => {
+    const updated = [...(formData.milestones || [])];
+    updated.splice(index, 1);
+    setFormData((prev) => ({ ...prev, milestones: updated }));
+  };
+
+  // ✅ Save profile
   const handleSave = async () => {
     if (!token) {
       alert("Not authorized ❌");
       return;
     }
+
+    // ensure stage is never empty
+    const payload = { ...formData, stage: formData.stage || "Idea" };
+
     try {
-      const res = await axios.post(API_BASE, formData, {
+      const res = await axios.post(API_BASE, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = res.data.profile || res.data;
-      setFormData({
-        username: data.username || "",
-        startupName: data.startupName || "",
-        description: data.description || "",
-        website: data.website || "",
-        socialLinks: {
-          linkedin: data.socialLinks?.linkedin || "",
-          twitter: data.socialLinks?.twitter || "",
-          instagram: data.socialLinks?.instagram || "",
-          facebook: data.socialLinks?.facebook || "",
-        },
-        logo: data.logo || "",
-      });
       setProfile(data);
       setEditing(false);
       alert("Profile updated ✅");
@@ -153,142 +192,106 @@ export default function ProfilePage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-5xl mx-auto"
+        className="max-w-6xl mx-auto"
       >
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 mb-2">
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 bg-clip-text text-transparent mb-2">
             {profile ? "My Profile" : "Create Your Profile"}
           </h1>
           <p className="text-gray-400 text-lg">
-            Manage your startup information and keep it up to date.
+            Build a complete startup identity and boost visibility 🚀
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Username */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
-            <div className="flex items-center gap-3 mb-2">
-              <HiOutlineUser className="text-pink-400 text-2xl" />
-              <h3 className="text-xl font-semibold">Username</h3>
-            </div>
-            {editing ? (
-              <input
-                name="username"
-                value={formData.username || ""}
-                onChange={handleChange}
-                className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                placeholder="Enter your username"
-              />
-            ) : (
-              <p className="text-gray-400">{profile?.username || "Not set"}</p>
-            )}
-          </div>
+          {/* Founder Details */}
+          <InputField icon={<HiOutlineUser />} label="Founder Name" name="founderName" value={formData.founderName} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineMail />} label="Contact Email" name="contactEmail" value={formData.contactEmail} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlinePhone />} label="Contact Phone" name="contactPhone" value={formData.contactPhone} editing={editing} handleChange={handleChange} />
 
-          {/* Startup Name */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
-            <div className="flex items-center gap-3 mb-2">
-              <HiOutlineOfficeBuilding className="text-orange-400 text-2xl" />
-              <h3 className="text-xl font-semibold">Startup Name</h3>
-            </div>
+          {/* Startup Info */}
+          <InputField icon={<HiOutlineOfficeBuilding />} label="Startup Name" name="startupName" value={formData.startupName} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineBriefcase />} label="Industry / Sector" name="industry" value={formData.industry} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineLocationMarker />} label="Location" name="location" value={formData.location} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineCalendar />} label="Founded Year" name="foundedYear" value={formData.foundedYear} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineUsers />} label="Team Size" name="teamSize" value={formData.teamSize} editing={editing} handleChange={handleChange} />
+
+          {/* ✅ Startup Stage - dropdown */}
+          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
+            <h3 className="text-xl font-semibold mb-2">Startup Stage</h3>
             {editing ? (
-              <input
-                name="startupName"
-                value={formData.startupName || ""}
+              <select
+                name="stage"
+                value={formData.stage || "Idea"}
                 onChange={handleChange}
-                className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500"
-                placeholder="Enter your startup name"
-              />
+                className="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200"
+              >
+                <option value="Idea">Idea</option>
+                <option value="MVP">MVP</option>
+                <option value="Growth">Growth</option>
+                <option value="Scaling">Scaling</option>
+                <option value="Established">Established</option>
+              </select>
             ) : (
-              <p className="text-gray-400">{profile?.startupName || "Not set"}</p>
+              <p className="text-gray-400">{formData.stage || "Idea"}</p>
             )}
           </div>
 
           {/* Description */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition md:col-span-2">
+          <div className="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
             <h3 className="text-xl font-semibold mb-2">Description</h3>
             {editing ? (
               <textarea
                 name="description"
-                value={formData.description || ""}
+                value={formData.description}
                 onChange={handleChange}
-                className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500 min-h-[120px]"
-                placeholder="Write something about your startup..."
+                className="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 min-h-[120px]"
               />
             ) : (
               <p className="text-gray-400">
-                {profile?.description || "No description provided"}
+                {formData.description || "No description provided"}
               </p>
             )}
           </div>
 
           {/* Website */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
-            <div className="flex items-center gap-3 mb-2">
-              <HiOutlineGlobeAlt className="text-green-400 text-2xl" />
-              <h3 className="text-xl font-semibold">Website</h3>
-            </div>
-            {editing ? (
-              <input
-                name="website"
-                value={formData.website || ""}
-                onChange={handleChange}
-                className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500"
-                placeholder="https://yourstartup.com"
-              />
-            ) : (
-              <p className="text-gray-400">{profile?.website || "Not set"}</p>
-            )}
-          </div>
+          <InputField icon={<HiOutlineGlobeAlt />} label="Website" name="website" value={formData.website} editing={editing} handleChange={handleChange} />
 
-          {/* Social Links */}
-          <div className="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
-            <h3 className="text-xl font-semibold mb-2">Social Links</h3>
-            <div className="flex flex-wrap gap-4">
-              {(["linkedin", "twitter", "instagram", "facebook"] as (keyof SocialLinks)[]).map((key) =>
-                editing ? (
-                  <input
-                    key={key}
-                    name={`socialLinks.${key}`}
-                    value={formData.socialLinks?.[key] || ""}
-                    onChange={handleChange}
-                    placeholder={key.charAt(0).toUpperCase() + key.slice(1)}
-                    className="w-full md:w-[220px] p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500"
-                  />
-                ) : profile?.socialLinks?.[key] ? (
-                  <a
-                    key={key}
-                    href={profile.socialLinks[key] || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-white text-sm font-medium hover:opacity-90 transition"
-                  >
-                    {socialIcons[key]} {key.charAt(0).toUpperCase() + key.slice(1)}
-                  </a>
-                ) : null
-              )}
-            </div>
-          </div>
-
-          {/* Logo */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
-            <h3 className="text-xl font-semibold mb-2">Logo</h3>
+          {/* Milestones */}
+          <div className="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
+            <h3 className="text-xl font-semibold mb-2">Milestones / Achievements</h3>
             {editing ? (
-              <input
-                type="text"
-                name="logo"
-                value={formData.logo || ""}
-                onChange={handleChange}
-                placeholder="Enter logo URL"
-                className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500"
-              />
-            ) : formData.logo ? (
-              <img
-                src={formData.logo}
-                alt="Logo"
-                className="h-20 rounded-xl border border-gray-700 object-contain p-2 bg-gray-900"
-              />
+              <>
+                {formData.milestones?.map((m, i) => (
+                  <div key={i} className="flex gap-3 mb-3">
+                    <input
+                      type="text"
+                      value={m}
+                      onChange={(e) => handleMilestoneChange(i, e.target.value)}
+                      className="flex-1 p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200"
+                      placeholder={`Milestone ${i + 1}`}
+                    />
+                    <button
+                      onClick={() => removeMilestone(i)}
+                      className="px-3 py-2 bg-red-600 rounded-lg text-white hover:bg-red-500"
+                    >
+                      ✖
+                    </button>
+                  </div>
+                ))}
+                <button
+                  onClick={addMilestone}
+                  className="mt-2 px-4 py-2 bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 rounded-xl text-white font-medium"
+                >
+                  + Add Milestone
+                </button>
+              </>
             ) : (
-              <p className="text-gray-400">No logo uploaded</p>
+              <ul className="list-disc pl-6 text-gray-300">
+                {formData.milestones?.length
+                  ? formData.milestones.map((m, i) => <li key={i}>{m}</li>)
+                  : "No milestones added yet"}
+              </ul>
             )}
           </div>
         </div>
@@ -324,5 +327,27 @@ export default function ProfilePage() {
         </div>
       </motion.div>
     </main>
+  );
+}
+
+function InputField({ icon, label, name, value, editing, handleChange }: any) {
+  return (
+    <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
+      <div className="flex items-center gap-3 mb-2">
+        {icon}
+        <h3 className="text-xl font-semibold">{label}</h3>
+      </div>
+      {editing ? (
+        <input
+          name={name}
+          value={value || ""}
+          onChange={handleChange}
+          className="w-full p-3 rounded-xl border border-gray-700 bg-gray-900 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500"
+          placeholder={`Enter ${label.toLowerCase()}`}
+        />
+      ) : (
+        <p className="text-gray-400">{value || "Not set"}</p>
+      )}
+    </div>
   );
 }

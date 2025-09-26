@@ -13,13 +13,21 @@ export default function RegisterPage() {
 
   const [step, setStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState<"freelancer" | "startup">("freelancer");
+
   const [formData, setFormData] = useState({
     username: "",
     email: "",
     password: "",
+    role: "freelancer",
+    // startup
     startupName: "",
     location: "",
     startupField: "",
+    // freelancer
+    skills: "",
+    experience: "",
+    rate: "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -33,10 +41,16 @@ export default function RegisterPage() {
     e.preventDefault();
 
     try {
+      const payload = {
+        ...formData,
+        role,
+        skills: formData.skills ? formData.skills.split(",").map((s) => s.trim()) : [],
+      };
+
       const res = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -48,9 +62,13 @@ export default function RegisterPage() {
           username: "",
           email: "",
           password: "",
+          role: "freelancer",
           startupName: "",
           location: "",
           startupField: "",
+          skills: "",
+          experience: "",
+          rate: "",
         });
       } else {
         toast.error(data.message || "Something went wrong ❌");
@@ -67,7 +85,6 @@ export default function RegisterPage() {
       <div className="absolute top-[-50px] left-[-50px] w-72 h-72 bg-pink-500 rounded-full opacity-30 blur-3xl animate-slowSpin"></div>
       <div className="absolute bottom-[-60px] right-[-60px] w-96 h-96 bg-purple-600 rounded-full opacity-30 blur-3xl animate-slowSpinReverse"></div>
 
-      {/* Toast */}
       <Toaster position="top-right" reverseOrder={false} />
 
       {/* Card */}
@@ -75,13 +92,51 @@ export default function RegisterPage() {
         className="w-full max-w-2xl md:max-w-3xl bg-gray-800/70 border border-gray-700 rounded-3xl shadow-2xl p-10 md:p-16 flex flex-col items-center z-10 hover:border-pink-500/50 transition"
         data-aos="fade-up"
       >
+        {/* Role Toggle */}
+        <div className="flex gap-4 mb-6">
+          <button
+            type="button"
+            onClick={() => setRole("freelancer")}
+            className={`px-6 py-2 rounded-xl font-semibold ${
+              role === "freelancer"
+                ? "bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-white shadow-lg"
+                : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+            }`}
+          >
+            Freelancer
+          </button>
+          <button
+            type="button"
+            onClick={() => setRole("startup")}
+            className={`px-6 py-2 rounded-xl font-semibold ${
+              role === "startup"
+                ? "bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-white shadow-lg"
+                : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+            }`}
+          >
+            Startup
+          </button>
+        </div>
+
         {/* Step Labels */}
         <div className="flex justify-between w-full mb-2 text-gray-400 text-sm md:text-base font-medium">
-          <span className={step >= 1 ? "text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 font-semibold" : ""}>
+          <span
+            className={
+              step >= 1
+                ? "text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 font-semibold"
+                : ""
+            }
+          >
             Account Info
           </span>
-          <span className={step >= 2 ? "text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 font-semibold" : ""}>
-            Startup Info
+          <span
+            className={
+              step >= 2
+                ? "text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 font-semibold"
+                : ""
+            }
+          >
+            {role === "freelancer" ? "Profile Info" : "Startup Info"}
           </span>
         </div>
 
@@ -99,6 +154,8 @@ export default function RegisterPage() {
         <p className="text-gray-400 mb-6 text-center text-sm md:text-base">
           {step === 1
             ? "Create your account and start your journey."
+            : role === "freelancer"
+            ? "Tell us about your skills."
             : "Tell us about your startup."}
         </p>
 
@@ -135,11 +192,7 @@ export default function RegisterPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute top-10 right-3 text-gray-400 hover:text-pink-400"
                 >
-                  {showPassword ? (
-                    <AiOutlineEyeInvisible size={20} />
-                  ) : (
-                    <AiOutlineEye size={20} />
-                  )}
+                  {showPassword ? <AiOutlineEyeInvisible size={20} /> : <AiOutlineEye size={20} />}
                 </button>
               </div>
               <button
@@ -150,7 +203,7 @@ export default function RegisterPage() {
                 Next
               </button>
             </>
-          ) : (
+          ) : role === "startup" ? (
             <>
               <InputField
                 id="startupName"
@@ -174,6 +227,48 @@ export default function RegisterPage() {
                 type="text"
                 placeholder="Enter your startup's field"
                 value={formData.startupField}
+                onChange={handleChange}
+              />
+              <div className="flex justify-between mt-2">
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold py-3 px-6 rounded-2xl shadow transition"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  className="bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 hover:opacity-90 text-white font-bold py-3 px-6 rounded-2xl shadow-md transition"
+                >
+                  Register
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <InputField
+                id="skills"
+                label="Skills"
+                type="text"
+                placeholder="e.g. React, Node.js, Figma"
+                value={formData.skills}
+                onChange={handleChange}
+              />
+              <InputField
+                id="experience"
+                label="Experience"
+                type="text"
+                placeholder="e.g. 3 years"
+                value={formData.experience}
+                onChange={handleChange}
+              />
+              <InputField
+                id="rate"
+                label="Rate"
+                type="text"
+                placeholder="e.g. $25/hr"
+                value={formData.rate}
                 onChange={handleChange}
               />
               <div className="flex justify-between mt-2">
@@ -236,19 +331,9 @@ export default function RegisterPage() {
 }
 
 // Reusable Input Component
-const InputField = ({
-  id,
-  label,
-  type,
-  placeholder,
-  value,
-  onChange,
-}: any) => (
+const InputField = ({ id, label, type, placeholder, value, onChange }: any) => (
   <div className="flex flex-col mb-4 w-full">
-    <label
-      htmlFor={id}
-      className="mb-1 font-medium text-gray-300 text-base"
-    >
+    <label htmlFor={id} className="mb-1 font-medium text-gray-300 text-base">
       {label}
     </label>
     <input

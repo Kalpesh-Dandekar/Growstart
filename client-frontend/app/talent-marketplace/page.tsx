@@ -1,176 +1,292 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, Search, Briefcase, UserPlus, Eye, Filter } from "lucide-react";
+import axios from "axios";
+import { MapPin, Briefcase, Clock, ArrowRight, PlusCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-const API_BASE = "http://localhost:5000/api/talent"; // ✅ switch later
+interface Job {
+  _id: string;
+  title: string;
+  company: string;
+  location: string;
+  type: string;
+  skills: string[];
+  salary: string;
+  deadline: string;
+  vacancies: number;
+}
 
-// Dummy applicants
-const dummyApplicants = [
-  { id: "1", name: "Aarav Mehta", title: "Frontend Dev", skills: ["React", "Next.js"], experience: "3y", rate: "$25/hr", verified: true },
-  { id: "2", name: "Priya Sharma", title: "UI/UX Designer", skills: ["Figma", "Sketch"], experience: "2y", rate: "$20/hr", verified: false },
-  { id: "3", name: "Rohan Das", title: "Backend Dev", skills: ["Node.js", "MongoDB"], experience: "4y", rate: "$30/hr", verified: true },
-];
+const API_BASE = "http://localhost:5000/api/talent";
 
-// Dummy jobs
-const dummyJobs = [
-  { id: "101", startup: "TechNova", title: "Full Stack Dev", skills: ["React", "Node"], criteria: "3+ yrs exp", salary: "₹8-12 LPA" },
-  { id: "102", startup: "HealthPlus", title: "ML Engineer", skills: ["Python", "TensorFlow"], criteria: "MSc/PhD", salary: "₹10-15 LPA" },
-];
-
-export default function TalentMarketplacePage() {
-  const [activeTab, setActiveTab] = useState<"profiles" | "search" | "jobs">("profiles");
+export default function AvailableJobsPage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [search, setSearch] = useState("");
-  const [applicants, setApplicants] = useState<any[]>([]);
-  const [jobs, setJobs] = useState<any[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-  // 🔹 For now, load dummy data. Later replace with fetch(API_BASE/…)
+  const [newJob, setNewJob] = useState({
+    title: "",
+    company: "",
+    location: "",
+    type: "Full-time",
+    skills: [] as string[],
+    skillInput: "",
+    salary: "",
+    deadline: "",
+    vacancies: "",
+  });
+
   useEffect(() => {
-    // set from dummy
-    setApplicants(dummyApplicants);
-    setJobs(dummyJobs);
-
-    // Example fetch (commented for now)
-    /*
-    const fetchData = async () => {
-      const [aRes, jRes] = await Promise.all([
-        fetch(`${API_BASE}/applicants`),
-        fetch(`${API_BASE}/jobs`),
-      ]);
-      setApplicants(await aRes.json());
-      setJobs(await jRes.json());
-    };
-    fetchData();
-    */
+    fetchJobs();
   }, []);
 
-  // 🔍 Filter applicants
-  const filteredApplicants = applicants.filter(
-    (a) =>
-      a.name.toLowerCase().includes(search.toLowerCase()) ||
-      a.skills.some((s: string) => s.toLowerCase().includes(search.toLowerCase()))
-  );
+  const fetchJobs = async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/jobs`);
+      setJobs(res.data || []);
+    } catch (err) {
+      console.error("❌ Failed to fetch jobs", err);
+    }
+  };
 
-  // Applicant Card
-  const renderApplicantCard = (a: any) => (
-    <motion.div
-      key={a.id}
-      whileHover={{ scale: 1.02 }}
-      className="bg-gray-800/70 border border-gray-700 hover:border-pink-500/50 rounded-2xl p-5 flex flex-col justify-between shadow-lg transition"
-    >
-      <div>
-        <h3 className="font-semibold text-lg text-white flex items-center gap-2">
-          {a.name}
-          {a.verified && (
-            <span className="px-2 py-0.5 text-xs bg-green-500/20 text-green-400 rounded-full border border-green-400/40">
-              ✔ Verified
-            </span>
-          )}
-        </h3>
-        <p className="text-gray-300">{a.title}</p>
-        <p className="text-gray-400 text-sm">
-          {a.experience} • {a.rate}
-        </p>
-        <div className="flex flex-wrap gap-2 mt-3">
-          {a.skills.map((skill: string, idx: number) => (
-            <span key={idx} className="px-2 py-1 bg-gray-700/60 text-pink-400 text-xs rounded-full border border-pink-500/30">
-              {skill}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="flex gap-2 mt-4">
-        <button className="flex-1 px-3 py-2 bg-gray-700 text-gray-200 rounded-xl flex items-center justify-center gap-1 hover:bg-gray-600 transition">
-          <Eye className="w-4 h-4" /> View Profile
-        </button>
-        <button className="flex-1 px-3 py-2 rounded-xl flex items-center justify-center gap-1 bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-white font-medium hover:opacity-90 transition">
-          <UserPlus className="w-4 h-4" /> Hire
-        </button>
-      </div>
-    </motion.div>
-  );
+  const handlePostJob = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await axios.post(`${API_BASE}/jobs`, newJob);
+      alert("✅ Job posted successfully!");
+      setShowForm(false);
+      setNewJob({
+        title: "",
+        company: "",
+        location: "",
+        type: "Full-time",
+        skills: [],
+        skillInput: "",
+        salary: "",
+        deadline: "",
+        vacancies: "",
+      });
+      fetchJobs();
+    } catch (err) {
+      console.error("❌ Failed to post job", err);
+      alert("Failed to post job.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  // Job Card
-  const renderJobCard = (j: any) => (
-    <motion.div
-      key={j.id}
-      whileHover={{ scale: 1.02 }}
-      className="bg-gray-800/70 border border-gray-700 hover:border-purple-500/50 rounded-2xl p-5 flex flex-col justify-between shadow-lg transition"
-    >
-      <div>
-        <h3 className="font-semibold text-lg text-white">{j.title}</h3>
-        <p className="text-gray-300">{j.startup}</p>
-        <p className="text-gray-400 text-sm mb-2">{j.criteria}</p>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {j.skills.map((skill: string, idx: number) => (
-            <span key={idx} className="px-2 py-1 bg-gray-700/60 text-sky-400 text-xs rounded-full border border-sky-500/30">
-              {skill}
-            </span>
-          ))}
-        </div>
-        <p className="text-gray-200 font-medium">{j.salary}</p>
-      </div>
-      <button className="mt-3 px-3 py-2 rounded-xl bg-gradient-to-r from-purple-500 via-pink-500 to-red-400 text-white font-medium hover:opacity-90 transition">
-        Apply
-      </button>
-    </motion.div>
+  const addSkill = () => {
+    if (newJob.skillInput.trim() && !newJob.skills.includes(newJob.skillInput)) {
+      setNewJob({
+        ...newJob,
+        skills: [...newJob.skills, newJob.skillInput.trim()],
+        skillInput: "",
+      });
+    }
+  };
+
+  const removeSkill = (skill: string) => {
+    setNewJob({
+      ...newJob,
+      skills: newJob.skills.filter((s) => s !== skill),
+    });
+  };
+
+  const filteredJobs = jobs.filter(
+    (job) =>
+      job.title.toLowerCase().includes(search.toLowerCase()) ||
+      job.company.toLowerCase().includes(search.toLowerCase()) ||
+      job.skills.some((s) => s.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
     <main className="min-h-screen bg-gray-900 p-8 font-poppins text-white">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-6xl mx-auto"
-      >
-        {/* Tabs */}
-        <div className="flex gap-4 mb-6">
-          {[
-            { id: "profiles", label: "Applicant Profiles", icon: <Users className="w-5 h-5" /> },
-            { id: "search", label: "Search & Filters", icon: <Search className="w-5 h-5" /> },
-            { id: "jobs", label: "Job Listings", icon: <Briefcase className="w-5 h-5" /> },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`px-5 py-2 rounded-xl font-semibold flex items-center gap-2 transition ${
-                activeTab === tab.id
-                  ? "bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-white shadow-lg"
-                  : "bg-gray-800 text-gray-300 hover:bg-gray-700"
-              }`}
-            >
-              {tab.icon} {tab.label}
-            </button>
-          ))}
+      <div className="max-w-6xl mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 bg-clip-text text-transparent">
+              💼 Available Jobs
+            </h1>
+            <p className="text-gray-400 text-lg mt-2">
+              Browse or post new opportunities to connect with talent 🚀
+            </p>
+          </div>
+
+          <button
+            onClick={() => setShowForm(true)}
+            className="px-5 py-3 rounded-xl bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-white font-semibold flex items-center gap-2 hover:opacity-90 transition"
+          >
+            <PlusCircle className="w-5 h-5" /> Post a New Job
+          </button>
         </div>
 
         {/* Search */}
-        {activeTab === "profiles" && (
+        <div className="mb-8">
           <input
             type="text"
-            placeholder="Search applicants by name or skill..."
-            className="w-full p-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-pink-500 bg-gray-800/80 text-gray-200 placeholder-gray-400 mb-6"
+            placeholder="Search jobs by title, company, or skill..."
+            className="w-full p-4 rounded-xl border border-gray-700 bg-gray-800 text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-pink-500 outline-none"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-        )}
-
-        {/* Content */}
-        <div className="grid md:grid-cols-2 gap-6">
-          {activeTab === "profiles" && filteredApplicants.map((a) => renderApplicantCard(a))}
-          {activeTab === "jobs" && jobs.map((j) => renderJobCard(j))}
-          {activeTab === "search" && (
-            <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md p-6 text-gray-300">
-              <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                <Filter className="w-5 h-5 text-pink-400" /> Filters (coming soon)
-              </h2>
-              <p>Here you’ll add filters by skills, experience, location, etc.</p>
-            </div>
-          )}
         </div>
-      </motion.div>
+
+        {/* Jobs Grid */}
+        {filteredJobs.length > 0 ? (
+          <div className="grid md:grid-cols-2 gap-6">
+            {filteredJobs.map((job) => (
+              <motion.div
+                key={job._id}
+                whileHover={{ scale: 1.02 }}
+                className="p-6 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg hover:border-pink-500/50 transition flex flex-col justify-between"
+              >
+                <div>
+                  <h2 className="text-2xl font-semibold mb-2">{job.title}</h2>
+                  <p className="text-gray-300 text-sm mb-2">{job.company}</p>
+
+                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
+                    <MapPin className="w-4 h-4" /> {job.location}
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
+                    <Briefcase className="w-4 h-4" /> {job.type}
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
+                    <Clock className="w-4 h-4" /> Apply by{" "}
+                    <span className="text-pink-400">{job.deadline}</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {job.skills.map((skill, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2 py-1 bg-gray-700/50 text-pink-400 text-xs rounded-full border border-pink-500/30"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 flex justify-between items-center">
+                  <p className="text-gray-300 text-sm">
+                    🧑‍💼 Vacancies:{" "}
+                    <span className="text-white font-semibold">
+                      {job.vacancies}
+                    </span>
+                  </p>
+                  <button
+                    onClick={() =>
+                      router.push(
+                        `/talent-marketplace/job-details?jobId=${job._id}`
+                      )
+                    }
+                    className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-white font-medium flex items-center gap-2 hover:opacity-90 transition"
+                  >
+                    View Details <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-gray-400 text-center text-lg mt-20">
+            ❌ No jobs found. Try a different keyword.
+          </div>
+        )}
+      </div>
+
+      {/* 📄 Add Job Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+          <div className="bg-gray-900 p-8 rounded-2xl w-full max-w-2xl border border-gray-700 relative">
+            <button
+              onClick={() => setShowForm(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"
+            >
+              ✕
+            </button>
+            <h2 className="text-2xl font-bold mb-6">📝 Post a New Job</h2>
+
+            <form onSubmit={handlePostJob} className="space-y-4">
+              <Input label="Job Title" name="title" value={newJob.title} setValue={setNewJob} />
+              <Input label="Company" name="company" value={newJob.company} setValue={setNewJob} />
+              <Input label="Location" name="location" value={newJob.location} setValue={setNewJob} />
+              <Input label="Type" name="type" value={newJob.type} setValue={setNewJob} />
+              <Input label="Salary" name="salary" value={newJob.salary} setValue={setNewJob} />
+              <Input label="Deadline" type="date" name="deadline" value={newJob.deadline} setValue={setNewJob} />
+              <Input label="Vacancies" name="vacancies" value={newJob.vacancies} setValue={setNewJob} />
+
+              {/* Skills */}
+              <div>
+                <label className="block text-sm mb-2 font-semibold">Required Skills</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newJob.skillInput}
+                    onChange={(e) =>
+                      setNewJob({ ...newJob, skillInput: e.target.value })
+                    }
+                    className="flex-1 p-3 rounded-xl bg-gray-800 border border-gray-700 text-gray-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={addSkill}
+                    className="px-4 py-2 bg-gradient-to-r from-pink-500 to-orange-400 rounded-xl font-semibold hover:opacity-90"
+                  >
+                    Add
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {newJob.skills.map((s, i) => (
+                    <span
+                      key={i}
+                      className="px-3 py-1 bg-gray-700 rounded-full text-sm text-pink-400 flex items-center gap-2"
+                    >
+                      {s}
+                      <button
+                        type="button"
+                        onClick={() => removeSkill(s)}
+                        className="text-red-400 hover:text-red-500"
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full mt-6 py-3 bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 rounded-xl text-lg font-semibold hover:opacity-90 transition"
+              >
+                {loading ? "Posting..." : "Post Job"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
+  );
+}
+
+function Input({ label, name, value, setValue, type = "text" }: any) {
+  return (
+    <div>
+      <label className="block text-sm mb-2 font-semibold">{label}</label>
+      <input
+        type={type}
+        name={name}
+        value={value}
+        onChange={(e) => setValue((prev: any) => ({ ...prev, [name]: e.target.value }))}
+        className="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-gray-200 outline-none"
+        required
+      />
+    </div>
   );
 }

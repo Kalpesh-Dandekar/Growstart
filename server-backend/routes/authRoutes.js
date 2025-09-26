@@ -8,10 +8,10 @@ const {
   updatePassword,
 } = require("../controllers/authController");
 
-const protect = require("../middleware/authMiddleware");  // ✅ fixed import
+const protect = require("../middleware/authMiddleware");
 
 // Public routes
-router.post("/register", registerUser);
+router.post("/register", registerUser);  // 🔹 Accepts role: freelancer | startup
 router.post("/login", loginUser);
 
 // Protected routes

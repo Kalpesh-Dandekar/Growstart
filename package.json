@@ -8,8 +8,13 @@
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
     "express-async-handler": "^1.2.0",
+    "framer-motion": "^12.23.22",
     "lucide-react": "^0.544.0",
     "mongoose": "^8.18.1",
-    "morgan": "^1.10.1"
+    "morgan": "^1.10.1",
+    "node-fetch": "^3.3.2",
+    "react-confetti": "^6.4.0",
+    "react-use": "^17.6.0",
+    "recharts": "^3.2.1"
   }
 }
