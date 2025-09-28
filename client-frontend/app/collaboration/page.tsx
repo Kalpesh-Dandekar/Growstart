@@ -9,32 +9,40 @@ const API_BASE = "http://localhost:5000/api/collaboration";
 
 export default function CollaborationPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"potential" | "my" | "requests">(
-    "potential"
-  );
+  const [activeTab, setActiveTab] = useState<"potential" | "my" | "requests">("potential");
   const [search, setSearch] = useState("");
   const [potential, setPotential] = useState<any[]>([]);
   const [myCollabs, setMyCollabs] = useState<any[]>([]);
   const [requests, setRequests] = useState<any[]>([]);
+  const [stats, setStats] = useState({ active: 0, pending: 0, total: 0 });
   const [loading, setLoading] = useState(false);
+  const [loadingStats, setLoadingStats] = useState(true);
 
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 
+  // ✅ Fetch all collaboration data
   const fetchData = async () => {
+    if (!token) return;
     try {
       setLoading(true);
-      const headers = { Authorization: `Bearer ${token}` };
-
       const [potRes, myRes, reqRes] = await Promise.all([
         fetch(`${API_BASE}/potential`, { headers }),
         fetch(`${API_BASE}/my`, { headers }),
         fetch(`${API_BASE}/requests`, { headers }),
       ]);
 
-      setPotential(await potRes.json());
-      setMyCollabs(await myRes.json());
-      setRequests(await reqRes.json());
+      const [potData, myData, reqData] = await Promise.all([
+        potRes.json(),
+        myRes.json(),
+        reqRes.json(),
+      ]);
+
+      // ✅ Only accepted collabs in "My Collaborations"
+      const accepted = myData.filter((c: any) => c.status === "Accepted");
+      setPotential(potData);
+      setMyCollabs(accepted);
+      setRequests(reqData);
     } catch (err) {
       console.error("Collab fetch error:", err);
     } finally {
@@ -42,45 +50,64 @@ export default function CollaborationPage() {
     }
   };
 
+  // ✅ Fetch stats for dashboard
+  const fetchStats = async () => {
+    if (!token) return;
+    try {
+      setLoadingStats(true);
+      const res = await fetch(`${API_BASE}/stats`, { headers });
+      const data = await res.json();
+      setStats(data);
+    } catch (err) {
+      console.error("Stats fetch error:", err);
+    } finally {
+      setLoadingStats(false);
+    }
+  };
+
   useEffect(() => {
-    if (token) fetchData();
+    if (token) {
+      fetchData();
+      fetchStats();
+    }
   }, [token]);
 
+  // ✅ Send new collaboration request
   const sendRequest = async (receiverId: string) => {
     try {
-      await fetch(`${API_BASE}/send`, {
+      const res = await fetch(`${API_BASE}/send`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers,
         body: JSON.stringify({ receiverId }),
       });
-      fetchData();
+
+      if (!res.ok) {
+        const err = await res.json();
+        console.warn("Send request failed:", err.message);
+      }
+      await fetchData();
+      await fetchStats();
     } catch (err) {
       console.error("Send request error:", err);
     }
   };
 
-  const respondRequest = async (
-    requestId: string,
-    action: "Accepted" | "Declined"
-  ) => {
+  // ✅ Accept or decline a request
+  const respondRequest = async (requestId: string, action: "Accepted" | "Declined") => {
     try {
       await fetch(`${API_BASE}/respond`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers,
         body: JSON.stringify({ requestId, action }),
       });
-      fetchData();
+      await fetchData();
+      await fetchStats();
     } catch (err) {
       console.error("Respond request error:", err);
     }
   };
 
+  // ✅ Filter potential list by search input
   const filteredPotential = potential.filter(
     (c) =>
       c.username?.toLowerCase().includes(search.toLowerCase()) ||
@@ -88,6 +115,7 @@ export default function CollaborationPage() {
       c.startupField?.toLowerCase().includes(search.toLowerCase())
   );
 
+  // ✅ Reusable card component
   const renderCard = (c: any, type: "potential" | "my" | "requests") => (
     <motion.div
       key={c._id}
@@ -130,6 +158,7 @@ export default function CollaborationPage() {
             </button>
           </>
         )}
+
         {type === "requests" && (
           <>
             <button
@@ -146,6 +175,7 @@ export default function CollaborationPage() {
             </button>
           </>
         )}
+
         {type === "my" && (
           <button
             onClick={() => router.push(`/chats?userId=${c._id}`)}
@@ -166,24 +196,19 @@ export default function CollaborationPage() {
         transition={{ duration: 0.5 }}
         className="max-w-6xl mx-auto"
       >
+        {/* ✅ Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <StatCard label="Active Collaborations" value={stats.active} color="text-green-400" loading={loadingStats} />
+          <StatCard label="Pending Requests" value={stats.pending} color="text-yellow-400" loading={loadingStats} />
+          <StatCard label="Total Collaborations" value={stats.total} color="text-pink-400" loading={loadingStats} />
+        </div>
+
         {/* Tabs */}
         <div className="flex gap-4 mb-6">
           {[
-            {
-              id: "potential",
-              label: "Potential Collaborators",
-              icon: <Users className="w-5 h-5" />,
-            },
-            {
-              id: "my",
-              label: "My Collaborations",
-              icon: <Handshake className="w-5 h-5" />,
-            },
-            {
-              id: "requests",
-              label: "Collaboration Requests",
-              icon: <Inbox className="w-5 h-5" />,
-            },
+            { id: "potential", label: "Potential Collaborators", icon: <Users className="w-5 h-5" /> },
+            { id: "my", label: "My Collaborations", icon: <Handshake className="w-5 h-5" /> },
+            { id: "requests", label: "Collaboration Requests", icon: <Inbox className="w-5 h-5" /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -215,14 +240,32 @@ export default function CollaborationPage() {
           <p className="text-gray-400">Loading...</p>
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
-            {activeTab === "potential" &&
-              filteredPotential.map((c) => renderCard(c, "potential"))}
+            {activeTab === "potential" && filteredPotential.map((c) => renderCard(c, "potential"))}
             {activeTab === "my" && myCollabs.map((c) => renderCard(c, "my"))}
-            {activeTab === "requests" &&
-              requests.map((c) => renderCard(c, "requests"))}
+            {activeTab === "requests" && requests.map((c) => renderCard(c, "requests"))}
           </div>
         )}
       </motion.div>
     </main>
+  );
+}
+
+// ✅ Small Stat Card Component
+function StatCard({
+  label,
+  value,
+  color,
+  loading,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  loading: boolean;
+}) {
+  return (
+    <div className="bg-gray-800/70 p-4 rounded-2xl shadow-md border border-gray-700 text-center">
+      <h3 className="text-lg text-gray-300">{label}</h3>
+      <p className={`text-3xl font-bold ${color}`}>{loading ? "..." : value}</p>
+    </div>
   );
 }

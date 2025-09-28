@@ -25,12 +25,16 @@ const registerUser = async (req, res) => {
       rate,
     } = req.body;
 
-    // check required role
     if (!role || !["freelancer", "startup"].includes(role)) {
       return res.status(400).json({ message: "Role must be freelancer or startup ❌" });
     }
 
-    // hash password
+    // ✅ Prevent duplicate email
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: "Email already registered ❌" });
+    }
+
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -39,11 +43,9 @@ const registerUser = async (req, res) => {
       email,
       password: hashedPassword,
       role,
-      // Startup fields
       startupName: role === "startup" ? startupName : undefined,
       location: role === "startup" ? location : undefined,
       startupField: role === "startup" ? startupField : undefined,
-      // Freelancer fields
       skills: role === "freelancer" ? skills : undefined,
       experience: role === "freelancer" ? experience : undefined,
       rate: role === "freelancer" ? rate : undefined,
@@ -67,21 +69,34 @@ const registerUser = async (req, res) => {
   }
 };
 
-// @desc    Login User
+// @desc    Login User (✅ FIXED FINAL VERSION)
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, startupName } = req.body;
 
+    // 1️⃣ Always find by email first
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials ❌" });
     }
 
+    // 2️⃣ If user is a startup, ensure startupName is provided and matches
+    if (user.role === "startup") {
+      if (!startupName) {
+        return res.status(400).json({ message: "Startup name is required ❌" });
+      }
+      if (user.startupName?.toLowerCase().trim() !== startupName.toLowerCase().trim()) {
+        return res.status(400).json({ message: "Startup name does not match ❌" });
+      }
+    }
+
+    // 3️⃣ Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid credentials ❌" });
     }
 
+    // ✅ All checks passed
     res.status(200).json({
       message: "Login successful ✅",
       token: generateToken(user._id, user.role),

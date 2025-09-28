@@ -17,7 +17,7 @@ const getMyCollabs = async (req, res) => {
   }
 };
 
-// ✅ Get collaboration requests
+// ✅ Get collaboration requests (only pending ones)
 const getRequests = async (req, res) => {
   try {
     const requests = await Collaboration.find({
@@ -32,7 +32,7 @@ const getRequests = async (req, res) => {
   }
 };
 
-// ✅ Get potential collaborators
+// ✅ Get potential collaborators (exclude existing ones and self)
 const getPotential = async (req, res) => {
   try {
     const collabUsers = await Collaboration.find({
@@ -56,49 +56,103 @@ const getPotential = async (req, res) => {
   }
 };
 
-// ✅ Send request
+// ✅ Send collaboration request (duplicate-safe)
 const sendRequest = async (req, res) => {
   try {
     const { receiverId } = req.body;
+    const requesterId = req.user._id;
 
-    const exists = await Collaboration.findOne({
-      requester: req.user._id,
-      receiver: receiverId,
+    if (!receiverId) {
+      return res.status(400).json({ message: "Receiver ID is required ❌" });
+    }
+
+    if (receiverId.toString() === requesterId.toString()) {
+      return res.status(400).json({ message: "You cannot send a request to yourself ❌" });
+    }
+
+    // Check for existing collaboration (both directions)
+    const existing = await Collaboration.findOne({
+      $or: [
+        { requester: requesterId, receiver: receiverId },
+        { requester: receiverId, receiver: requesterId },
+      ],
     });
 
-    if (exists) return res.status(400).json({ message: "Request already sent ❌" });
+    if (existing) {
+      if (existing.status === "Pending") {
+        return res.status(400).json({ message: "Request already pending ✅" });
+      } else if (existing.status === "Accepted") {
+        return res.status(400).json({ message: "You are already collaborating ✅" });
+      }
+    }
 
     const collab = await Collaboration.create({
-      requester: req.user._id,
+      requester: requesterId,
       receiver: receiverId,
+      status: "Pending",
     });
 
-    res.status(201).json(collab);
+    return res.status(201).json({
+      message: "Collaboration request sent successfully ✅",
+      collab,
+    });
   } catch (error) {
     console.error("Send request error:", error);
     res.status(500).json({ message: "Failed to send request ❌" });
   }
 };
 
-// ✅ Respond to request
+// ✅ Respond to collaboration request (accept/decline)
 const respondRequest = async (req, res) => {
   try {
     const { requestId, action } = req.body;
+
+    if (!["Accepted", "Declined"].includes(action)) {
+      return res.status(400).json({ message: "Invalid action ❌" });
+    }
 
     const collab = await Collaboration.findOne({
       _id: requestId,
       receiver: req.user._id,
     });
 
-    if (!collab) return res.status(404).json({ message: "Request not found ❌" });
+    if (!collab) {
+      return res.status(404).json({ message: "Request not found ❌" });
+    }
 
     collab.status = action;
     await collab.save();
 
-    res.json({ message: `Request ${action.toLowerCase()} ✅`, collab });
+    return res.json({ message: `Request ${action.toLowerCase()} ✅`, collab });
   } catch (error) {
     console.error("Respond request error:", error);
     res.status(500).json({ message: "Failed to update request ❌" });
+  }
+};
+
+// ✅ NEW: Collaboration Stats (for Dashboard)
+const getCollaborationStats = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const active = await Collaboration.countDocuments({
+      $or: [{ requester: userId }, { receiver: userId }],
+      status: "Accepted",
+    });
+
+    const pending = await Collaboration.countDocuments({
+      receiver: userId,
+      status: "Pending",
+    });
+
+    const total = await Collaboration.countDocuments({
+      $or: [{ requester: userId }, { receiver: userId }],
+    });
+
+    res.json({ active, pending, total });
+  } catch (error) {
+    console.error("Stats error:", error);
+    res.status(500).json({ message: "Failed to fetch collaboration stats ❌" });
   }
 };
 
@@ -108,4 +162,5 @@ module.exports = {
   getPotential,
   sendRequest,
   respondRequest,
+  getCollaborationStats,
 };

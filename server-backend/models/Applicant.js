@@ -1,15 +1,16 @@
-// models/Applicant.js
 const mongoose = require("mongoose");
 
 const applicantSchema = new mongoose.Schema(
   {
+    jobId: { type: mongoose.Schema.Types.ObjectId, ref: "Job", required: true },
     name: { type: String, required: true },
-    title: { type: String, required: true },
-    skills: [{ type: String, required: true }],
-    experience: { type: String }, // e.g., "3y"
-    rate: { type: String },       // e.g., "$25/hr"
-    verified: { type: Boolean, default: false },
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // link applicant to registered user
+    email: { type: String, required: true },
+    phone: { type: String },
+    portfolio: { type: String },
+    experience: { type: String },
+    expectedSalary: { type: String },
+    coverLetter: { type: String },
+    resumeUrl: { type: String },
   },
   { timestamps: true }
 );

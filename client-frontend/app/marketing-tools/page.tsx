@@ -40,9 +40,7 @@ interface NewSpotlight {
   tagline: string;
 }
 
-// API base
 const API_BASE = "http://localhost:5000/api/marketing";
-const userId = "demo-user"; // replace with real logged-in userId later
 
 export default function MarketingToolPage() {
   const [activeTab, setActiveTab] = useState<"dashboard" | "scheduler" | "spotlight">("dashboard");
@@ -52,11 +50,9 @@ export default function MarketingToolPage() {
   const [spotlight, setSpotlight] = useState<Spotlight[]>([]);
   const [dashboard, setDashboard] = useState<any>(null);
 
-  // Modal states
   const [showSchedulerModal, setShowSchedulerModal] = useState(false);
   const [showSpotlightModal, setShowSpotlightModal] = useState(false);
 
-  // Form states
   const [newEntry, setNewEntry] = useState<NewEntry>({
     type: "Post",
     title: "",
@@ -64,50 +60,66 @@ export default function MarketingToolPage() {
     platform: "LinkedIn",
     category: "Launch",
   });
+
   const [newSpotlight, setNewSpotlight] = useState<NewSpotlight>({
     name: "",
     tagline: "",
   });
 
-  // Scheduler calendar state
   const [currentDate, setCurrentDate] = useState(new Date());
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers = { Authorization: `Bearer ${token}` };
 
-  // Fetch data
+  // ✅ Fetch all data
+  const fetchData = async () => {
+    if (!token) return;
+    try {
+      const [p, c, s, d] = await Promise.all([
+        axios.get(`${API_BASE}/posts`, { headers }),
+        axios.get(`${API_BASE}/campaigns`, { headers }),
+        axios.get(`${API_BASE}/spotlight`, { headers }),
+        axios.get(`${API_BASE}/dashboard`, { headers }),
+      ]);
+
+      setPosts(p.data);
+      setCampaigns(c.data);
+      setSpotlight(s.data);
+      setDashboard(d.data);
+    } catch (err) {
+      console.error("❌ Fetch error:", err);
+    }
+  };
+
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [token]);
 
-  const fetchData = async () => {
-    const [p, c, s, d] = await Promise.all([
-      axios.get(`${API_BASE}/posts/${userId}`),
-      axios.get(`${API_BASE}/campaigns/${userId}`),
-      axios.get(`${API_BASE}/spotlight/${userId}`),
-      axios.get(`${API_BASE}/dashboard/${userId}`),
-    ]);
-    setPosts(p.data);
-    setCampaigns(c.data);
-    setSpotlight(s.data);
-    setDashboard(d.data);
-  };
-
-  // Add schedule (post/campaign)
+  // ✅ Add Post or Campaign
   const handleAddEntry = async () => {
-    if (newEntry.type === "Post") {
-      await axios.post(`${API_BASE}/posts`, { ...newEntry, userId });
-    } else {
-      await axios.post(`${API_BASE}/campaigns`, { ...newEntry, userId });
+    try {
+      if (newEntry.type === "Post") {
+        await axios.post(`${API_BASE}/posts`, { ...newEntry }, { headers });
+      } else {
+        await axios.post(`${API_BASE}/campaigns`, { ...newEntry }, { headers });
+      }
+      setShowSchedulerModal(false);
+      setNewEntry({ type: "Post", title: "", date: "", platform: "LinkedIn", category: "Launch" });
+      fetchData();
+    } catch (err) {
+      console.error("Add entry error:", err);
     }
-    setShowSchedulerModal(false);
-    setNewEntry({ type: "Post", title: "", date: "", platform: "LinkedIn", category: "Launch" });
-    fetchData();
   };
 
-  // Add spotlight
+  // ✅ Add Spotlight
   const handleAddSpotlight = async () => {
-    await axios.post(`${API_BASE}/spotlight`, { ...newSpotlight, userId });
-    setShowSpotlightModal(false);
-    setNewSpotlight({ name: "", tagline: "" });
-    fetchData();
+    try {
+      await axios.post(`${API_BASE}/spotlight`, { ...newSpotlight }, { headers });
+      setShowSpotlightModal(false);
+      setNewSpotlight({ name: "", tagline: "" });
+      fetchData();
+    } catch (err) {
+      console.error("Add spotlight error:", err);
+    }
   };
 
   // Calendar helpers
@@ -124,7 +136,6 @@ export default function MarketingToolPage() {
     calendarDays.push(null);
   }
 
-  // Colors
   const platformColors: Record<string, string> = {
     LinkedIn: "bg-blue-500/30 text-blue-200",
     Twitter: "bg-sky-500/30 text-sky-200",
@@ -196,31 +207,19 @@ export default function MarketingToolPage() {
         {activeTab === "scheduler" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="flex justify-between items-center mb-4">
-              <button
-                onClick={() => setCurrentDate(new Date(year, month - 1, 1))}
-                className="px-3 py-1 bg-gray-700 rounded-lg"
-              >
-                ◀
-              </button>
+              <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} className="px-3 py-1 bg-gray-700 rounded-lg">◀</button>
               <h3 className="text-xl font-semibold">
                 {currentDate.toLocaleString("default", { month: "long" })} {year}
               </h3>
-              <button
-                onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
-                className="px-3 py-1 bg-gray-700 rounded-lg"
-              >
-                ▶
-              </button>
+              <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} className="px-3 py-1 bg-gray-700 rounded-lg">▶</button>
             </div>
 
-            {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-2 text-center font-semibold text-gray-400 mb-2">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                 <div key={d}>{d}</div>
               ))}
             </div>
 
-            {/* Calendar grid */}
             <div className="grid grid-cols-7 gap-3">
               {calendarDays.map((day, i) => (
                 <div
@@ -237,10 +236,7 @@ export default function MarketingToolPage() {
                             new Date(p.date).getMonth() === month
                         )
                         .map((p) => (
-                          <div
-                            key={p._id}
-                            className={`px-2 py-1 rounded text-xs ${platformColors[p.platform]}`}
-                          >
+                          <div key={p._id} className={`px-2 py-1 rounded text-xs ${platformColors[p.platform]}`}>
                             {p.platform}: {p.title}
                           </div>
                         ))}
@@ -277,10 +273,7 @@ export default function MarketingToolPage() {
             </h3>
             <div className="grid md:grid-cols-2 gap-6">
               {spotlight.map((s) => (
-                <div
-                  key={s._id}
-                  className="p-5 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md"
-                >
+                <div key={s._id} className="p-5 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md">
                   <h4 className="font-semibold text-lg">{s.name}</h4>
                   <p className="text-gray-400">{s.tagline}</p>
                 </div>
@@ -367,7 +360,7 @@ export default function MarketingToolPage() {
   );
 }
 
-// Small Components
+// ✅ Small Components
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="p-5 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md">

@@ -1,16 +1,24 @@
-// routes/talentRoutes.js
 const express = require("express");
-const { getApplicants, createApplicant, getJobs, createJob } = require("../controllers/talentController");
-const protect = require("../middleware/authMiddleware"); // only allow logged in users to post
+const {
+  getJobs,
+  getJobById,       // ✅ Get single job
+  createJob,
+  getApplicants,
+  createApplicant,
+  deleteJob,
+} = require("../controllers/talentController");
+const protect = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Applicants
-router.get("/applicants", getApplicants);
-router.post("/applicants", protect, createApplicant);
+// 🧑‍💻 Jobs
+router.get("/jobs", getJobs);              // 📌 Get all jobs
+router.get("/jobs/:id", getJobById);       // 📌 Get single job by ID ✅
+router.post("/jobs", protect, createJob);  // 📌 Create new job (startup only)
+router.delete("/jobs/:id", protect, deleteJob); // 📌 Delete a job
 
-// Jobs
-router.get("/jobs", getJobs);
-router.post("/jobs", protect, createJob);
+// 📄 Applicants
+router.get("/jobs/:jobId/applicants", getApplicants); // 📌 All applicants for a job
+router.post("/jobs/:jobId/apply", createApplicant);   // 📌 Apply for a job
 
 module.exports = router;

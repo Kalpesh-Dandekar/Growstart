@@ -1,4 +1,5 @@
 const express = require("express");
+const protect = require("../middleware/authMiddleware");
 const {
   addPost,
   getPosts,
@@ -11,19 +12,16 @@ const {
 
 const router = express.Router();
 
-// Posts
-router.post("/posts", addPost);
-router.get("/posts/:userId", getPosts);
+// ✅ All routes are now protected and use JWT (req.user)
+router.post("/posts", protect, addPost);
+router.get("/posts", protect, getPosts);
 
-// Campaigns
-router.post("/campaigns", addCampaign);
-router.get("/campaigns/:userId", getCampaigns);
+router.post("/campaigns", protect, addCampaign);
+router.get("/campaigns", protect, getCampaigns);
 
-// Spotlight
-router.post("/spotlight", addSpotlight);
-router.get("/spotlight/:userId", getSpotlights);
+router.post("/spotlight", protect, addSpotlight);
+router.get("/spotlight", protect, getSpotlights);
 
-// Dashboard
-router.get("/dashboard/:userId", getDashboard);
+router.get("/dashboard", protect, getDashboard);
 
 module.exports = router;

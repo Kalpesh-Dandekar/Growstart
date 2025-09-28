@@ -1,4 +1,3 @@
-// server.js
 const express = require("express");
 const dotenv = require("dotenv");
 const connectDB = require("./config/db");
@@ -7,16 +6,16 @@ const cors = require("cors");
 // Load environment variables
 dotenv.config();
 
-// Connect to database
+// Connect to MongoDB
 connectDB();
 
 const app = express();
 
 // Middleware
-app.use(express.json()); // parse JSON
+app.use(express.json());
 app.use(cors({ origin: "*" })); // ⚠️ In production, restrict origin
 
-// Try to require morgan but don't crash if not installed
+// Try to require morgan (optional logging)
 let morgan;
 try {
   morgan = require("morgan");
@@ -27,51 +26,43 @@ if (morgan && process.env.NODE_ENV !== "production") {
   app.use(morgan("dev"));
 }
 
-// Route imports
+// ✅ Import Routes
 const authRoutes = require("./routes/authRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
 const collaborationRoutes = require("./routes/collaborationRoutes");
 const chatRoutes = require("./routes/chatRoutes");
-const talentRoutes = require("./routes/talentRoutes");
+const talentRoutes = require("./routes/talentRoutes"); // ✅ Talent Marketplace
 const marketingRoutes = require("./routes/marketingRoutes");
-
-// ⭐ New: Pathway Routes
 const pathwayRoutes = require("./routes/pathwayRoutes");
+const aiAdvisorRoutes = require("./routes/aiAdvisor");
 
-// ⭐ New: AI Advisor Route
-const aiAdvisorRoutes = require("./routes/aiAdvisor"); // <--- ADD THIS
-
-// Mount routes
+// ✅ Mount Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/collaboration", collaborationRoutes);
 app.use("/api/chat", chatRoutes);
-app.use("/api/talent", talentRoutes);
+app.use("/api/talent", talentRoutes); // 🚀 Talent Marketplace API
 app.use("/api/marketing", marketingRoutes);
-
-// ⭐ Mount Pathway
 app.use("/api/pathway", pathwayRoutes);
+app.use("/api/ai", aiAdvisorRoutes);
 
-// ⭐ Mount AI Advisor
-app.use("/api/ai", aiAdvisorRoutes); // <--- ADD THIS
+// ✅ Default route
+app.get("/", (req, res) => res.send("🚀 GrowStart API is running..."));
 
-// Default route
-app.get("/", (req, res) => res.send("🚀 API is running..."));
-
-// Global error handler
+// ✅ Global error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error("❌ Global Error:", err.stack);
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
   res.status(statusCode).json({
-    message: err.message,
+    message: err.message || "Internal Server Error",
     stack: process.env.NODE_ENV === "production" ? null : err.stack,
   });
 });
 
-// Start server
+// ✅ Start Server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () =>
-  console.log(`✅ Server running on port ${PORT}`)
+  console.log(`✅ Server running on http://localhost:${PORT}`)
 );

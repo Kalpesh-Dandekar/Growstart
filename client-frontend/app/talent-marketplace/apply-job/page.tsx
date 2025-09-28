@@ -3,10 +3,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import axios from "axios";
-import { Briefcase, MapPin, Building, Send } from "lucide-react";
-
-const API_BASE = "http://localhost:5000/api/talent";
+import { Briefcase, MapPin, Building, Send, Calendar, DollarSign } from "lucide-react";
+import toast, { Toaster } from "react-hot-toast";
 
 export default function ApplyJobPage() {
   const searchParams = useSearchParams();
@@ -14,7 +12,8 @@ export default function ApplyJobPage() {
   const jobId = searchParams.get("jobId");
 
   const [job, setJob] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -23,82 +22,105 @@ export default function ApplyJobPage() {
     expectedSalary: "",
     experience: "",
     coverLetter: "",
-    resume: null as File | null,
   });
 
+  // ✅ Fetch job info (optional, to display summary)
   useEffect(() => {
-    if (jobId) fetchJob();
+    if (!jobId) return;
+
+    const fetchJob = async () => {
+      try {
+        const res = await fetch(`http://localhost:5000/api/talent/jobs/${jobId}`);
+        const data = await res.json();
+        setJob(data);
+      } catch (err) {
+        console.error("❌ Failed to fetch job:", err);
+      }
+    };
+
+    fetchJob();
   }, [jobId]);
 
-  const fetchJob = async () => {
-    try {
-      const res = await axios.get(`${API_BASE}/jobs/${jobId}`);
-      setJob(res.data);
-    } catch (err) {
-      console.error("❌ Failed to fetch job details", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // 📤 Handle text input changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData((prev) => ({ ...prev, resume: e.target.files?.[0] || null }));
-  };
-
+  // 🚀 Submit application to backend
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const data = new FormData();
-    Object.entries(formData).forEach(([key, val]) => {
-      if (val) data.append(key, val as any);
-    });
-    data.append("jobId", jobId || "");
+
+    if (!jobId) {
+      toast.error("Job ID missing ❌");
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
-      await axios.post(`${API_BASE}/apply`, data, {
-        headers: { "Content-Type": "multipart/form-data" },
+      const res = await fetch(`http://localhost:5000/api/talent/jobs/${jobId}/apply`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json", // ✅ Very important
+        },
+        body: JSON.stringify({
+          name: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          portfolio: formData.portfolio,
+          expectedSalary: formData.expectedSalary,
+          experience: formData.experience,
+          coverLetter: formData.coverLetter,
+        }),
       });
-      alert("✅ Application submitted successfully!");
-      router.push("/talent-marketplace");
+
+      if (res.ok) {
+        toast.success("✅ Application submitted successfully!");
+        setTimeout(() => {
+          router.push(`/talent-marketplace/job-details?jobId=${jobId}`);
+        }, 1500);
+      } else {
+        const errorData = await res.json();
+        toast.error(errorData.message || "❌ Failed to submit application");
+      }
     } catch (err) {
-      console.error("❌ Failed to submit application", err);
-      alert("Failed to submit. Try again.");
+      console.error("❌ Application submission failed:", err);
+      toast.error("Something went wrong while submitting ⚠️");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
-        Loading job details...
-      </div>
-    );
-  }
-
   return (
     <main className="min-h-screen bg-gray-900 text-white py-12 px-6 font-poppins">
+      <Toaster position="top-right" />
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="max-w-4xl mx-auto bg-gray-800/80 border border-gray-700 rounded-3xl shadow-2xl p-10"
       >
-        {/* ✅ Job Summary Card */}
+        {/* 🧾 Job Summary */}
         {job && (
           <div className="bg-gray-900/50 border border-gray-700 p-6 rounded-2xl mb-10">
             <h1 className="text-3xl font-bold mb-2">{job.title}</h1>
             <div className="flex flex-wrap gap-4 text-gray-300 text-sm">
               <p className="flex items-center gap-2">
-                <Building className="w-4 h-4 text-orange-400" /> {job.company}
+                <Building className="w-4 h-4 text-orange-400" /> {job.startup || job.company}
               </p>
               <p className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-pink-400" /> {job.location}
               </p>
               <p className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-green-400" /> {job.type}
+              </p>
+              <p className="flex items-center gap-2">
+                <DollarSign className="w-4 h-4 text-yellow-400" /> {job.salary}
+              </p>
+              <p className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-blue-400" /> Apply by {job.deadline}
               </p>
             </div>
           </div>
@@ -107,47 +129,19 @@ export default function ApplyJobPage() {
         {/* 📝 Application Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
-            <InputField
-              label="Full Name"
-              name="fullName"
-              value={formData.fullName}
-              onChange={handleChange}
-            />
-            <InputField
-              label="Email Address"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-            />
-            <InputField
-              label="Phone Number"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-            />
-            <InputField
-              label="Portfolio / LinkedIn / GitHub"
-              name="portfolio"
-              value={formData.portfolio}
-              onChange={handleChange}
-            />
-            <InputField
-              label="Expected Salary"
-              name="expectedSalary"
-              value={formData.expectedSalary}
-              onChange={handleChange}
-            />
-            <InputField
-              label="Experience (in years)"
-              name="experience"
-              value={formData.experience}
-              onChange={handleChange}
-            />
+            <InputField label="Full Name" name="fullName" value={formData.fullName} onChange={handleChange} />
+            <InputField label="Email Address" name="email" type="email" value={formData.email} onChange={handleChange} />
+            <InputField label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} />
+            <InputField label="Portfolio / LinkedIn / GitHub" name="portfolio" value={formData.portfolio} onChange={handleChange} />
+            <InputField label="Expected Salary" name="expectedSalary" value={formData.expectedSalary} onChange={handleChange} />
+            <InputField label="Experience (in years)" name="experience" value={formData.experience} onChange={handleChange} />
           </div>
 
+          {/* 🧑‍💼 Cover Letter */}
           <div>
-            <label className="block text-sm mb-2 font-semibold">Cover Letter / Why You’re a Good Fit</label>
+            <label className="block text-sm mb-2 font-semibold">
+              Cover Letter / Why You’re a Good Fit
+            </label>
             <textarea
               name="coverLetter"
               value={formData.coverLetter}
@@ -157,21 +151,15 @@ export default function ApplyJobPage() {
             ></textarea>
           </div>
 
-          <div>
-            <label className="block text-sm mb-2 font-semibold">Upload Resume (PDF / DOC)</label>
-            <input
-              type="file"
-              onChange={handleFileChange}
-              className="w-full p-2 bg-gray-900 border border-gray-700 rounded-xl text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-gradient-to-r file:from-pink-500 file:to-orange-400 file:text-white hover:file:opacity-90"
-            />
-          </div>
-
+          {/* 🚀 Submit Button */}
           <div className="flex justify-center pt-6">
             <button
               type="submit"
+              disabled={submitting}
               className="px-10 py-4 rounded-xl bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-white font-semibold text-lg hover:opacity-90 transition flex items-center gap-2"
             >
-              <Send className="w-5 h-5" /> Submit Application
+              <Send className="w-5 h-5" />{" "}
+              {submitting ? "Submitting..." : "Submit Application"}
             </button>
           </div>
         </form>
@@ -180,7 +168,20 @@ export default function ApplyJobPage() {
   );
 }
 
-function InputField({ label, name, value, onChange, type = "text" }: any) {
+// 📦 Reusable input component
+function InputField({
+  label,
+  name,
+  value,
+  onChange,
+  type = "text",
+}: {
+  label: string;
+  name: string;
+  value: string;
+  onChange: any;
+  type?: string;
+}) {
   return (
     <div>
       <label className="block text-sm mb-2 font-semibold">{label}</label>

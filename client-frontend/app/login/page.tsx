@@ -50,15 +50,24 @@ const LoginPage = () => {
       } else {
         toast.success("Login successful ✅");
         localStorage.setItem("token", data.token);
-        localStorage.setItem("user", JSON.stringify(data.user));
 
-        // Redirect based on role
-        if (role === "freelancer") {
-          router.push("/jobs");
-        } else if (role === "startup") {
-          router.push("/talent-marketplace");
-        } else {
+        // ✅ Ensure role is always stored correctly
+        const userWithRole = {
+          ...data.user,
+          role: data?.user?.role || role, // fallback to selected toggle if backend doesn’t send role
+        };
+
+        localStorage.setItem("user", JSON.stringify(userWithRole));
+
+        // ✅ Redirect based on role
+        const userRole = userWithRole.role;
+
+        if (userRole === "startup") {
           router.push("/dashboard");
+        } else if (userRole === "freelancer" || userRole === "user") {
+          router.push("/talent-marketplace/available-jobs");
+        } else {
+          router.push("/");
         }
       }
     } catch (error) {
@@ -71,13 +80,13 @@ const LoginPage = () => {
 
   return (
     <main className="min-h-screen bg-gray-900 flex items-center justify-center pt-20 font-poppins relative overflow-hidden">
-      {/* Background blobs */}
+      {/* Background Blobs */}
       <div className="absolute top-[-80px] left-[-80px] w-64 h-64 bg-pink-500 rounded-full opacity-30 blur-3xl animate-pulse"></div>
       <div className="absolute bottom-[-100px] right-[-100px] w-80 h-80 bg-purple-600 rounded-full opacity-20 blur-3xl animate-pulse"></div>
 
       <Toaster position="top-right" />
 
-      {/* Card */}
+      {/* Login Card */}
       <div
         className="w-full max-w-3xl bg-gray-800/70 border border-gray-700 rounded-3xl shadow-2xl p-12 relative z-10 hover:border-pink-500/50 transition"
         data-aos="fade-up"
@@ -112,6 +121,7 @@ const LoginPage = () => {
           </button>
         </div>
 
+        {/* Form */}
         <form className="space-y-6" onSubmit={handleLogin}>
           {/* Email */}
           <div>
@@ -160,7 +170,7 @@ const LoginPage = () => {
             </div>
           </div>
 
-          {/* Submit Button */}
+          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
