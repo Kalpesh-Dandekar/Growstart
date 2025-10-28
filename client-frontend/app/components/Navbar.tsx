@@ -15,7 +15,6 @@ export default function Navbar() {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-transparent border-b border-transparent">
       <div className="max-w-7xl mx-auto px-8 py-4 flex justify-between items-center">
-        {/* Logo */}
         <div className="text-4xl font-bold cursor-pointer select-none transform transition hover:scale-110">
           <Link
             href="/"
@@ -24,8 +23,6 @@ export default function Navbar() {
             GrowStart
           </Link>
         </div>
-
-        {/* Navigation Links */}
         <div className="flex space-x-10">
           {navLinks.map(({ href, label }) => (
             <Link

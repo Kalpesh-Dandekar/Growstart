@@ -14,8 +14,7 @@ const SettingsPage = () => {
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState(true);
 
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -32,7 +31,6 @@ const SettingsPage = () => {
     fetchUser();
   }, [token]);
 
-  // ✅ Update Email
   const handleUpdateEmail = async () => {
     if (!email) return alert("Email cannot be empty!");
     try {
@@ -42,19 +40,17 @@ const SettingsPage = () => {
         { email },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      alert(res.data.message || "Email updated ✅");
+      alert(res.data.message || "Email updated");
     } catch (err: any) {
       console.error("Update email error:", err?.response?.data || err.message);
-      alert(err?.response?.data?.message || "Failed to update email ❌");
+      alert(err?.response?.data?.message || "Failed to update email");
     } finally {
       setLoading(false);
     }
   };
 
-  // ✅ Update Password
   const handleUpdatePassword = async () => {
-    if (!currentPassword || !newPassword)
-      return alert("Fill both password fields!");
+    if (!currentPassword || !newPassword) return alert("Fill both password fields!");
     try {
       setLoading(true);
       const res = await axios.put(
@@ -62,17 +58,12 @@ const SettingsPage = () => {
         { currentPassword, newPassword },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      alert(res.data.message || "Password updated ✅");
+      alert(res.data.message || "Password updated");
       setCurrentPassword("");
       setNewPassword("");
     } catch (err: any) {
-      console.error(
-        "Update password error:",
-        err?.response?.data || err.message
-      );
-      alert(
-        err?.response?.data?.message || "Failed to update password ❌"
-      );
+      console.error("Update password error:", err?.response?.data || err.message);
+      alert(err?.response?.data?.message || "Failed to update password");
     } finally {
       setLoading(false);
     }
@@ -86,14 +77,11 @@ const SettingsPage = () => {
         transition={{ duration: 0.5 }}
         className="max-w-6xl mx-auto space-y-10"
       >
-        {/* Account Settings */}
         <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-8 hover:border-pink-500/50 transition">
           <h2 className="text-3xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600">
             Account Settings
           </h2>
-
           <div className="space-y-6">
-            {/* Email */}
             <div className="flex flex-col md:flex-row md:items-center md:gap-6">
               <div className="flex items-center gap-2 text-gray-300 font-medium mb-2 md:mb-0 w-full md:w-1/4">
                 <HiOutlineMail className="text-pink-400 text-xl" />
@@ -116,8 +104,6 @@ const SettingsPage = () => {
                 </button>
               </div>
             </div>
-
-            {/* Password */}
             <div className="flex flex-col md:flex-row md:items-center md:gap-6">
               <div className="flex items-center gap-2 text-gray-300 font-medium mb-2 md:mb-0 w-full md:w-1/4">
                 <HiOutlineKey className="text-orange-400 text-xl" />
@@ -149,8 +135,6 @@ const SettingsPage = () => {
             </div>
           </div>
         </div>
-
-        {/* Notifications */}
         <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 flex items-center justify-between hover:border-pink-500/50 transition">
           <div className="flex items-center gap-2 text-gray-300 font-medium">
             <HiOutlineBell className="text-green-400 text-xl" />
@@ -167,25 +151,17 @@ const SettingsPage = () => {
             <div className="absolute left-1 top-1 w-5 h-5 bg-white rounded-full peer-checked:translate-x-7 transition shadow"></div>
           </label>
         </div>
-
-        {/* About App */}
         <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 hover:border-pink-500/50 transition">
           <h2 className="text-2xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600">
             About GrowStart
           </h2>
           <p className="text-gray-300 leading-relaxed">
-            GrowStart is a smart startup growth ecosystem designed to help
-            entrepreneurs accelerate their growth. Build professional profiles,
-            find partners, hire talent, and run marketing campaigns effectively.
+            GrowStart is a smart startup growth ecosystem designed to help entrepreneurs accelerate their growth. Build professional profiles, find partners, hire talent, and run marketing campaigns effectively.
             <br />
             <br />
-            <strong className="text-pink-400">Credits:</strong> Project Lead:
-            Kalpesh K. Dandekar, Team Members: Aryan Dalvi, Atharva Bhopi,
-            Khushi Chennuri
+            <strong className="text-pink-400">Credits:</strong> Project Lead: Kalpesh K. Dandekar, Team Members: Aryan Dalvi, Atharva Bhopi, Khushi Chennuri
           </p>
         </div>
-
-        {/* Logout */}
         <button
           onClick={() => {
             localStorage.removeItem("token");

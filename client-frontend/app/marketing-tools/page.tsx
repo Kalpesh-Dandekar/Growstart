@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import axios from "axios";
 import { BarChart3, Calendar, Star, PlusCircle } from "lucide-react";
 
-// Types
 interface Post {
   _id: string;
   title: string;
@@ -44,15 +43,12 @@ const API_BASE = "http://localhost:5000/api/marketing";
 
 export default function MarketingToolPage() {
   const [activeTab, setActiveTab] = useState<"dashboard" | "scheduler" | "spotlight">("dashboard");
-
   const [posts, setPosts] = useState<Post[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [spotlight, setSpotlight] = useState<Spotlight[]>([]);
   const [dashboard, setDashboard] = useState<any>(null);
-
   const [showSchedulerModal, setShowSchedulerModal] = useState(false);
   const [showSpotlightModal, setShowSpotlightModal] = useState(false);
-
   const [newEntry, setNewEntry] = useState<NewEntry>({
     type: "Post",
     title: "",
@@ -60,17 +56,14 @@ export default function MarketingToolPage() {
     platform: "LinkedIn",
     category: "Launch",
   });
-
   const [newSpotlight, setNewSpotlight] = useState<NewSpotlight>({
     name: "",
     tagline: "",
   });
-
   const [currentDate, setCurrentDate] = useState(new Date());
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const headers = { Authorization: `Bearer ${token}` };
 
-  // ✅ Fetch all data
   const fetchData = async () => {
     if (!token) return;
     try {
@@ -80,13 +73,12 @@ export default function MarketingToolPage() {
         axios.get(`${API_BASE}/spotlight`, { headers }),
         axios.get(`${API_BASE}/dashboard`, { headers }),
       ]);
-
       setPosts(p.data);
       setCampaigns(c.data);
       setSpotlight(s.data);
       setDashboard(d.data);
     } catch (err) {
-      console.error("❌ Fetch error:", err);
+      console.error("Fetch error:", err);
     }
   };
 
@@ -94,7 +86,6 @@ export default function MarketingToolPage() {
     fetchData();
   }, [token]);
 
-  // ✅ Add Post or Campaign
   const handleAddEntry = async () => {
     try {
       if (newEntry.type === "Post") {
@@ -110,7 +101,6 @@ export default function MarketingToolPage() {
     }
   };
 
-  // ✅ Add Spotlight
   const handleAddSpotlight = async () => {
     try {
       await axios.post(`${API_BASE}/spotlight`, { ...newSpotlight }, { headers });
@@ -122,12 +112,10 @@ export default function MarketingToolPage() {
     }
   };
 
-  // Calendar helpers
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDayOfMonth = new Date(year, month, 1).getDay();
-
   const calendarDays: (number | null)[] = [
     ...Array(firstDayOfMonth).fill(null),
     ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
@@ -146,7 +134,6 @@ export default function MarketingToolPage() {
   return (
     <main className="min-h-screen bg-gray-900 p-8 font-poppins text-white">
       <div className="max-w-6xl mx-auto">
-        {/* Tabs */}
         <div className="flex gap-3 mb-8">
           {[
             { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-5 h-5" /> },
@@ -167,8 +154,6 @@ export default function MarketingToolPage() {
             </button>
           ))}
         </div>
-
-        {/* Dashboard */}
         {activeTab === "dashboard" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -176,7 +161,6 @@ export default function MarketingToolPage() {
               <StatCard label="Scheduled Campaigns" value={dashboard?.campaignsCount || 0} />
               <StatCard label="Spotlight Apps" value={dashboard?.spotlightCount || 0} />
             </div>
-
             <div className="bg-gray-800/70 border border-gray-700 p-5 rounded-2xl mb-8">
               <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
               <ul className="space-y-2 text-gray-300">
@@ -185,7 +169,6 @@ export default function MarketingToolPage() {
                 ))}
               </ul>
             </div>
-
             <div className="flex gap-4">
               <button
                 onClick={() => setShowSchedulerModal(true)}
@@ -202,8 +185,6 @@ export default function MarketingToolPage() {
             </div>
           </motion.div>
         )}
-
-        {/* Scheduler */}
         {activeTab === "scheduler" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <div className="flex justify-between items-center mb-4">
@@ -213,13 +194,11 @@ export default function MarketingToolPage() {
               </h3>
               <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} className="px-3 py-1 bg-gray-700 rounded-lg">▶</button>
             </div>
-
             <div className="grid grid-cols-7 gap-2 text-center font-semibold text-gray-400 mb-2">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                 <div key={d}>{d}</div>
               ))}
             </div>
-
             <div className="grid grid-cols-7 gap-3">
               {calendarDays.map((day, i) => (
                 <div
@@ -258,8 +237,6 @@ export default function MarketingToolPage() {
             </div>
           </motion.div>
         )}
-
-        {/* Spotlight */}
         {activeTab === "spotlight" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <h3 className="text-xl font-semibold mb-6 flex items-center justify-between">
@@ -281,8 +258,6 @@ export default function MarketingToolPage() {
             </div>
           </motion.div>
         )}
-
-        {/* Scheduler Modal */}
         {showSchedulerModal && (
           <Modal title="Add Schedule" onClose={() => setShowSchedulerModal(false)}>
             <select
@@ -331,8 +306,6 @@ export default function MarketingToolPage() {
             </button>
           </Modal>
         )}
-
-        {/* Spotlight Modal */}
         {showSpotlightModal && (
           <Modal title="Apply for Spotlight" onClose={() => setShowSpotlightModal(false)}>
             <input
@@ -360,7 +333,6 @@ export default function MarketingToolPage() {
   );
 }
 
-// ✅ Small Components
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="p-5 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-md">

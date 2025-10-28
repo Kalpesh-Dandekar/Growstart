@@ -10,13 +10,11 @@ const {
 
 const protect = require("../middleware/authMiddleware");
 
-// Public routes
-router.post("/register", registerUser);  // 🔹 Accepts role: freelancer | startup
+router.post("/register", registerUser);
 router.post("/login", loginUser);
 
-// Protected routes
 router.get("/me", protect, (req, res) => {
-  if (!req.user) return res.status(404).json({ message: "User not found ❌" });
+  if (!req.user) return res.status(404).json({ message: "User not found" });
   res.status(200).json({ user: req.user });
 });
 

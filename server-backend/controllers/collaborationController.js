@@ -1,76 +1,133 @@
 const Collaboration = require("../models/Collaboration");
 const User = require("../models/user");
+const Profile = require("../models/Profile");
 
-// ✅ Get my collaborations (Pending + Accepted)
+const enrichStartupData = async (userId) => {
+  if (!userId) return null;
+
+  const user = await User.findById(userId).select(
+    "username email startupName startupField location"
+  );
+
+  if (!user)
+    return {
+      _id: userId,
+      username: "Unknown User",
+      email: "N/A",
+      startupName: "Unknown Startup",
+      startupField: "Unknown Field",
+      location: "Unknown Location",
+    };
+
+  const profile = await Profile.findOne({ user: userId });
+
+  return {
+    _id: user._id,
+    username: user.username,
+    email: user.email,
+    startupName:
+      profile?.startupName || user.startupName || user.username || "Unnamed Startup",
+    startupField: profile?.industry || user.startupField || "General Industry",
+    location: profile?.location || user.location || "Unknown Location",
+  };
+};
+
 const getMyCollabs = async (req, res) => {
   try {
+    const myId = req.user._id;
     const collabs = await Collaboration.find({
-      $or: [{ requester: req.user._id }, { receiver: req.user._id }],
-    })
-      .populate("requester", "username startupName startupField location email")
-      .populate("receiver", "username startupName startupField location email");
+      $or: [{ requester: myId }, { receiver: myId }],
+      status: { $in: ["Accepted", "Pending"] },
+    }).lean();
 
-    res.json(collabs);
+    const enriched = await Promise.all(
+      collabs.map(async (c) => {
+        const otherId =
+          c.requester.toString() === myId.toString() ? c.receiver : c.requester;
+        const data = await enrichStartupData(otherId);
+        return { ...data, status: c.status, requestId: c._id };
+      })
+    );
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json(enriched);
   } catch (error) {
     console.error("My collabs error:", error);
-    res.status(500).json({ message: "Failed to fetch collaborations ❌" });
+    res.status(500).json({ message: "Failed to fetch collaborations" });
   }
 };
 
-// ✅ Get collaboration requests (only pending ones)
 const getRequests = async (req, res) => {
   try {
-    const requests = await Collaboration.find({
-      receiver: req.user._id,
-      status: "Pending",
-    }).populate("requester", "username startupName startupField location email");
+    const myId = req.user._id.toString();
+    const allPending = await Collaboration.find({ status: "Pending" }).lean();
+    const requests = allPending.filter((r) => r.receiver.toString() === myId);
 
-    res.json(requests);
+    if (!requests.length) {
+      res.setHeader("Cache-Control", "no-store");
+      return res.json([]);
+    }
+
+    const enriched = await Promise.all(
+      requests.map(async (r) => {
+        const requesterData = await enrichStartupData(r.requester);
+        return {
+          ...requesterData,
+          status: r.status,
+          requestId: r._id,
+          sentAt: r.createdAt,
+        };
+      })
+    );
+
+    res.setHeader("Cache-Control", "no-store");
+    res.json(enriched);
   } catch (error) {
-    console.error("Requests error:", error);
-    res.status(500).json({ message: "Failed to fetch requests ❌" });
+    console.error("Requests fetch error:", error);
+    res.status(500).json({ message: "Failed to fetch requests" });
   }
 };
 
-// ✅ Get potential collaborators (exclude existing ones and self)
 const getPotential = async (req, res) => {
   try {
-    const collabUsers = await Collaboration.find({
+    const collabs = await Collaboration.find({
       $or: [{ requester: req.user._id }, { receiver: req.user._id }],
     }).select("requester receiver");
 
     const excludedIds = new Set([req.user._id.toString()]);
-    collabUsers.forEach((c) => {
+    collabs.forEach((c) => {
       excludedIds.add(c.requester.toString());
       excludedIds.add(c.receiver.toString());
     });
 
-    const potential = await User.find({ _id: { $nin: [...excludedIds] } }).select(
-      "username startupName startupField location email"
+    const users = await User.find({
+      _id: { $nin: [...excludedIds] },
+      role: "startup",
+    });
+
+    const enriched = await Promise.all(
+      users.map(async (u) => await enrichStartupData(u._id))
     );
 
-    res.json(potential);
+    res.json(enriched);
   } catch (error) {
     console.error("Potential error:", error);
-    res.status(500).json({ message: "Failed to fetch potential collaborators ❌" });
+    res.status(500).json({ message: "Failed to fetch potential collaborators" });
   }
 };
 
-// ✅ Send collaboration request (duplicate-safe)
 const sendRequest = async (req, res) => {
   try {
     const { receiverId } = req.body;
     const requesterId = req.user._id;
 
-    if (!receiverId) {
-      return res.status(400).json({ message: "Receiver ID is required ❌" });
-    }
+    if (!receiverId)
+      return res.status(400).json({ message: "Receiver ID is required" });
+    if (receiverId.toString() === requesterId.toString())
+      return res
+        .status(400)
+        .json({ message: "You cannot send a request to yourself" });
 
-    if (receiverId.toString() === requesterId.toString()) {
-      return res.status(400).json({ message: "You cannot send a request to yourself ❌" });
-    }
-
-    // Check for existing collaboration (both directions)
     const existing = await Collaboration.findOne({
       $or: [
         { requester: requesterId, receiver: receiverId },
@@ -78,13 +135,14 @@ const sendRequest = async (req, res) => {
       ],
     });
 
-    if (existing) {
-      if (existing.status === "Pending") {
-        return res.status(400).json({ message: "Request already pending ✅" });
-      } else if (existing.status === "Accepted") {
-        return res.status(400).json({ message: "You are already collaborating ✅" });
-      }
-    }
+    if (existing)
+      return res.status(200).json({
+        message:
+          existing.status === "Accepted"
+            ? "Already collaborating"
+            : "Request already pending",
+        alreadyExists: true,
+      });
 
     const collab = await Collaboration.create({
       requester: requesterId,
@@ -92,45 +150,41 @@ const sendRequest = async (req, res) => {
       status: "Pending",
     });
 
-    return res.status(201).json({
-      message: "Collaboration request sent successfully ✅",
+    res.status(201).json({
+      message: "Request sent successfully",
+      success: true,
       collab,
     });
   } catch (error) {
     console.error("Send request error:", error);
-    res.status(500).json({ message: "Failed to send request ❌" });
+    res.status(500).json({ message: "Failed to send request" });
   }
 };
 
-// ✅ Respond to collaboration request (accept/decline)
 const respondRequest = async (req, res) => {
   try {
     const { requestId, action } = req.body;
 
-    if (!["Accepted", "Declined"].includes(action)) {
-      return res.status(400).json({ message: "Invalid action ❌" });
-    }
+    if (!["Accepted", "Declined"].includes(action))
+      return res.status(400).json({ message: "Invalid action" });
 
     const collab = await Collaboration.findOne({
       _id: requestId,
       receiver: req.user._id,
     });
 
-    if (!collab) {
-      return res.status(404).json({ message: "Request not found ❌" });
-    }
+    if (!collab) return res.status(404).json({ message: "Request not found" });
 
     collab.status = action;
     await collab.save();
 
-    return res.json({ message: `Request ${action.toLowerCase()} ✅`, collab });
+    res.json({ message: `Request ${action.toLowerCase()}`, collab });
   } catch (error) {
     console.error("Respond request error:", error);
-    res.status(500).json({ message: "Failed to update request ❌" });
+    res.status(500).json({ message: "Failed to update request" });
   }
 };
 
-// ✅ NEW: Collaboration Stats (for Dashboard)
 const getCollaborationStats = async (req, res) => {
   try {
     const userId = req.user._id;
@@ -152,7 +206,61 @@ const getCollaborationStats = async (req, res) => {
     res.json({ active, pending, total });
   } catch (error) {
     console.error("Stats error:", error);
-    res.status(500).json({ message: "Failed to fetch collaboration stats ❌" });
+    res.status(500).json({ message: "Failed to fetch stats" });
+  }
+};
+
+const getRecommendedCollaborations = async (req, res) => {
+  try {
+    const { startupId } = req.params;
+    const startup = await Profile.findById(startupId);
+
+    if (!startup)
+      return res.status(404).json({ message: "Startup not found" });
+
+    const allProfiles = await Profile.find({ _id: { $ne: startupId } });
+
+    const recommendations = allProfiles
+      .map((p) => {
+        let score = 0;
+        const reasons = [];
+
+        if (p.industry === startup.industry) {
+          score += 0.4;
+          reasons.push("Same Industry");
+        }
+        if (p.stage === startup.stage) {
+          score += 0.3;
+          reasons.push("Similar Stage");
+        }
+        if (p.location === startup.location) {
+          score += 0.2;
+          reasons.push("Same Location");
+        }
+        if (
+          p.collaborationInterest &&
+          p.collaborationInterest === startup.collaborationInterest
+        ) {
+          score += 0.1;
+          reasons.push("Similar Collaboration Interest");
+        }
+
+        return {
+          _id: p._id,
+          profile: p,
+          score,
+          matchScore: (score * 100).toFixed(0) + "%",
+          matchReasons: reasons,
+        };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+
+    res.json(recommendations);
+  } catch (error) {
+    console.error("Recommendation error:", error);
+    res.status(500).json({ message: "Failed to fetch recommended collaborations" });
   }
 };
 
@@ -163,4 +271,5 @@ module.exports = {
   sendRequest,
   respondRequest,
   getCollaborationStats,
+  getRecommendedCollaborations,
 };

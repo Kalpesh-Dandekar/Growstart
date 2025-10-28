@@ -1,5 +1,3 @@
-// Default pathway steps (Startup Genome 4-Stage model)
-
 module.exports = [
   {
     name: "Discovery",

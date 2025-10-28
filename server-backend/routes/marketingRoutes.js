@@ -12,7 +12,6 @@ const {
 
 const router = express.Router();
 
-// ✅ All routes are now protected and use JWT (req.user)
 router.post("/posts", protect, addPost);
 router.get("/posts", protect, getPosts);
 

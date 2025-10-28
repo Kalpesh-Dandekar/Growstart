@@ -28,16 +28,13 @@ export default function AIChatbot() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 🧹 Clear conversation on new login
   useEffect(() => {
     localStorage.removeItem(STORAGE_KEYS.messages);
     localStorage.removeItem(STORAGE_KEYS.feature);
   }, []);
 
-  // 🧠 Load saved messages & feature
   useEffect(() => {
     const savedMsgs = localStorage.getItem(STORAGE_KEYS.messages);
     if (savedMsgs) setMessages(JSON.parse(savedMsgs));
@@ -45,7 +42,6 @@ export default function AIChatbot() {
     if (savedFeature) setFeature(savedFeature);
   }, []);
 
-  // 💾 Save messages & feature changes
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messages));
   }, [messages]);
@@ -54,16 +50,14 @@ export default function AIChatbot() {
     localStorage.setItem(STORAGE_KEYS.feature, feature);
   }, [feature]);
 
-  // 👋 Welcome message on open
   useEffect(() => {
     if (open && messages.length === 0) {
       addBotMessage(
-        "👋 Hi, I’m **Orbit – AI Mentor**.\nI can validate ideas, draft pitch decks, score ideas, or generate go-to-market plans.\n\nStart by telling me about your startup!"
+        "Hi, I’m Orbit – AI Mentor.\nI can validate ideas, draft pitch decks, score ideas, or generate go-to-market plans.\n\nStart by telling me about your startup!"
       );
     }
-  }, [open]); // eslint-disable-line
+  }, [open]);
 
-  // 📜 Auto-scroll
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
@@ -82,7 +76,6 @@ export default function AIChatbot() {
       { id: crypto.randomUUID(), role: "bot", text, feature, ts: Date.now() },
     ]);
 
-  // 🧠 Build context
   const contextForAPI = useMemo(() => {
     return messages
       .filter((m) => m.feature === feature)
@@ -91,38 +84,30 @@ export default function AIChatbot() {
       .join("\n");
   }, [messages, feature]);
 
-  // 📤 Send message
   const send = async () => {
     const trimmed = input.trim();
     if (!trimmed || loading) return;
-
     addUserMessage(trimmed);
     setInput("");
     setLoading(true);
-
     try {
       const payloadPrompt =
         (contextForAPI ? `Context:\n${contextForAPI}\n\n` : "") + `New request:\n${trimmed}`;
-
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type: feature, prompt: payloadPrompt }),
       });
-
       const data = await res.json();
-      console.log("📩 AI Response:", data);
-
       if (data?.answer) {
         addBotMessage(data.answer);
       } else if (data?.error) {
-        addBotMessage(`⚠️ Backend Error: ${data.error}`);
+        addBotMessage(`Backend Error: ${data.error}`);
       } else {
-        addBotMessage("⚠️ Couldn’t generate a response. Please try again.");
+        addBotMessage("Couldn’t generate a response. Please try again.");
       }
     } catch (e) {
-      console.error("❌ Fetch error:", e);
-      addBotMessage("❌ Server issue. Please try again.");
+      addBotMessage("Server issue. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -141,13 +126,11 @@ export default function AIChatbot() {
     setTimeout(() => setCopiedId(null), 1200);
   };
 
-  // 🗑️ Clear conversation manually
   const clearConversation = () => {
     setMessages([]);
     localStorage.removeItem(STORAGE_KEYS.messages);
   };
 
-  // 🧹 Auto-clear when switching feature
   const handleFeatureChange = (newFeature: FeatureType) => {
     if (newFeature !== feature) {
       setMessages([]);
@@ -158,7 +141,6 @@ export default function AIChatbot() {
 
   return (
     <>
-      {/* Floating Button */}
       <motion.button
         onClick={toggleOpen}
         whileHover={{ scale: 1.08 }}
@@ -169,8 +151,6 @@ export default function AIChatbot() {
       >
         <Sparkles className="w-6 h-6" />
       </motion.button>
-
-      {/* Chat Popup */}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -182,7 +162,6 @@ export default function AIChatbot() {
                        rounded-2xl overflow-hidden shadow-2xl border border-gray-200
                        bg-white text-gray-900"
           >
-            {/* Header */}
             <div className="px-4 py-3 text-white flex items-center justify-between bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600">
               <div className="flex items-center gap-2">
                 <div className="bg-white/20 rounded-full p-2">
@@ -202,14 +181,12 @@ export default function AIChatbot() {
                 </button>
               </div>
             </div>
-
-            {/* Tabs */}
             <div className="grid grid-cols-2 gap-2 p-2 bg-gray-50 border-b">
               {[
-                { key: "idea-validator", label: "💡 Idea Validator" },
-                { key: "pitch-deck", label: "📊 Pitch Deck" },
-                { key: "idea-scorer", label: "📈 Idea Scorer" },
-                { key: "go-to-market", label: "🚀 Go-to-Market" },
+                { key: "idea-validator", label: "Idea Validator" },
+                { key: "pitch-deck", label: "Pitch Deck" },
+                { key: "idea-scorer", label: "Idea Scorer" },
+                { key: "go-to-market", label: "Go-to-Market" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -224,16 +201,13 @@ export default function AIChatbot() {
                 </button>
               ))}
             </div>
-
-            {/* Messages */}
             <div ref={scrollRef} className="h-[360px] overflow-y-auto p-3 space-y-3 bg-gray-50">
               {messages.length === 0 && (
                 <div className="text-center text-gray-500 text-sm mt-10">
-                  👋 Start by describing your startup.  
-                  Try: <span className="font-medium">“Validate my AI SaaS idea for HR.”</span>
+                  Start by describing your startup.  
+                  Try: <span className="font-medium">Validate my AI SaaS idea for HR.</span>
                 </div>
               )}
-
               {messages.map((m) => {
                 const isUser = m.role === "user";
                 return (
@@ -268,7 +242,6 @@ export default function AIChatbot() {
                   </div>
                 );
               })}
-
               {loading && (
                 <div className="flex justify-start">
                   <div className="bg-white border border-gray-200 text-gray-700 rounded-2xl px-3 py-2 text-sm shadow flex items-center gap-2">
@@ -278,8 +251,6 @@ export default function AIChatbot() {
                 </div>
               )}
             </div>
-
-            {/* Input */}
             <div className="p-3 bg-white border-t flex items-center gap-2">
               <input
                 id="orbit-input"
@@ -323,6 +294,5 @@ function MessageText({ text }: { text: string }) {
     t = t.replace(/\n/g, "<br/>");
     return t;
   }, [text]);
-
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
 }

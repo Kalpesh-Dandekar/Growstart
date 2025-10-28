@@ -12,10 +12,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="bg-gray-900 text-white min-h-screen relative">
-        {/* ✅ This now handles sidebar logic based on user role */}
         <ClientLayoutHandler>{children}</ClientLayoutHandler>
-
-        {/* 👇 Global floating AI chatbot */}
         <AIChatbot />
       </body>
     </html>

@@ -1,38 +1,45 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 
-// Middleware to protect routes
 const protect = async (req, res, next) => {
   let token;
 
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer")
-  ) {
+  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer")) {
     try {
-      // Extract token
       token = req.headers.authorization.split(" ")[1];
-
-      // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id).select("-password");
 
-      // Attach user (excluding password)
-      req.user = await User.findById(decoded.id).select("-password");
-
-      if (!req.user) {
-        return res.status(401).json({ message: "User not found ❌" });
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
       }
 
-      next(); // proceed
+      req.user = {
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        username: user.username || "UnnamedUser",
+        startupName: user.startupName || "Untitled Startup",
+        startupField: user.startupField || "",
+        location: user.location || "",
+        skills: user.skills || [],
+        experience: user.experience || "",
+      };
+
+      if (req.originalUrl.includes("/profile") || req.originalUrl.includes("/collaboration")) {
+        if (user.role !== "startup") {
+          return res.status(403).json({ message: "Access denied — startups only" });
+        }
+      }
+
+      next();
     } catch (error) {
       console.error("Auth error:", error.message);
-      return res
-        .status(401)
-        .json({ message: "Not authorized, token failed ❌" });
+      return res.status(401).json({ message: "Not authorized, token failed" });
     }
   } else {
-    return res.status(401).json({ message: "Not authorized, no token ❌" });
+    return res.status(401).json({ message: "Not authorized, no token" });
   }
 };
 
-module.exports = protect; // ✅ default export
+module.exports = protect;

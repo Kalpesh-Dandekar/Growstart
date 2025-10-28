@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-// 📌 Post Schema
 const PostSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
@@ -14,7 +13,6 @@ const PostSchema = new mongoose.Schema(
 PostSchema.index({ userId: 1, date: 1, createdAt: -1 });
 const PostModel = mongoose.model("Post", PostSchema);
 
-// 📌 Campaign Schema
 const CampaignSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
@@ -28,7 +26,6 @@ const CampaignSchema = new mongoose.Schema(
 CampaignSchema.index({ userId: 1, date: 1, createdAt: -1 });
 const CampaignModel = mongoose.model("Campaign", CampaignSchema);
 
-// 📌 Spotlight Schema
 const SpotlightSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },

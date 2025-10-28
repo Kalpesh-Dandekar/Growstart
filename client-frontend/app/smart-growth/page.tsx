@@ -28,9 +28,8 @@ interface Pathway {
 }
 
 const API_BASE = "http://localhost:5000/api/pathway";
-const userId = "demo-user"; // replace with real user id
+const userId = "demo-user";
 
-// Stable step → route mapping
 function getRouteForStep(stepId: number): string | null {
   switch (stepId) {
     case 1:
@@ -64,7 +63,6 @@ export default function SmartGrowthPathway() {
   const router = useRouter();
   const { width, height } = useWindowSize();
 
-  // fetch pathway
   useEffect(() => {
     const fetchPathway = async () => {
       try {
@@ -77,18 +75,15 @@ export default function SmartGrowthPathway() {
     fetchPathway();
   }, []);
 
-  // restore last stage
   useEffect(() => {
     const savedStage = localStorage.getItem("lastStageIndex");
     if (savedStage) setStageIndex(parseInt(savedStage, 10));
   }, []);
 
-  // save stage
   useEffect(() => {
     localStorage.setItem("lastStageIndex", stageIndex.toString());
   }, [stageIndex]);
 
-  // update step status
   const updateStep = async (stepId: number, status: Step["status"]) => {
     try {
       const res = await axios.post(`${API_BASE}/${userId}/step/${stepId}`, { status });
@@ -112,12 +107,11 @@ export default function SmartGrowthPathway() {
     if (stageIndex > 0) setStageIndex(stageIndex - 1);
   };
 
-  // 🎉 Completion Screen (first time only)
   if (isCompleted && !showReview) {
     return (
       <main className="min-h-screen bg-gray-900 flex flex-col items-center justify-center text-center text-white p-8">
         <Confetti width={width} height={height} />
-        <h1 className="text-4xl font-bold mb-4">🎉 Congratulations!</h1>
+        <h1 className="text-4xl font-bold mb-4">Congratulations!</h1>
         <p className="text-lg text-gray-300 mb-6">
           You’ve successfully completed the <span className="font-semibold">Smart Growth Pathway</span>.
         </p>
@@ -126,13 +120,13 @@ export default function SmartGrowthPathway() {
             className="px-6 py-3 rounded-lg bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-white font-semibold"
             onClick={() => router.push("/dashboard")}
           >
-            Go to Dashboard 🚀
+            Go to Dashboard
           </button>
           <button
             className="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-semibold"
             onClick={() => setShowReview(true)}
           >
-            Review Pathway 🔄
+            Review Pathway
           </button>
         </div>
       </main>
@@ -142,13 +136,10 @@ export default function SmartGrowthPathway() {
   return (
     <main className="min-h-screen bg-gray-900 p-8 font-poppins text-white flex flex-col items-center">
       <div className="max-w-3xl w-full">
-        {/* Header */}
         <h2 className="text-3xl font-bold mb-2">Smart Growth Pathway</h2>
         <p className="text-gray-400 mb-6">
-          Based on <span className="font-semibold">Startup Genome’s 4-Stage Model</span>, guiding you step by step 🚀
+          Based on <span className="font-semibold">Startup Genome’s 4-Stage Model</span>, guiding you step by step
         </p>
-
-        {/* Progress */}
         <div className="w-full bg-gray-700 h-3 rounded-full mb-3">
           <div
             className="h-3 rounded-full bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 transition-all"
@@ -158,8 +149,6 @@ export default function SmartGrowthPathway() {
         <p className="text-sm text-gray-400 mb-8">
           {completedSteps}/{totalSteps} steps completed ({pathway.progress}%)
         </p>
-
-        {/* Stage Switcher */}
         <div className="flex justify-between items-center mb-6">
           <button
             onClick={prevStage}
@@ -175,14 +164,14 @@ export default function SmartGrowthPathway() {
             onClick={nextStage}
             disabled={stageIndex === pathway.stages.length - 1}
             className={`px-4 py-2 rounded-lg ${
-              stageIndex === pathway.stages.length - 1 ? "bg-gray-700 text-gray-500 cursor-not-allowed" : "bg-pink-500 hover:bg-pink-400"
+              stageIndex === pathway.stages.length - 1
+                ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                : "bg-pink-500 hover:bg-pink-400"
             }`}
           >
             Next ▶
           </button>
         </div>
-
-        {/* Steps */}
         <AnimatePresence mode="wait">
           <motion.div
             key={stage.name}
@@ -200,11 +189,8 @@ export default function SmartGrowthPathway() {
                   {step.status === "Pending" && <Clock className="w-6 h-6 text-gray-400" />}
                   <h4 className="text-lg font-semibold">{step.title}</h4>
                 </div>
-
                 <p className="text-gray-300 text-sm mb-3">{step.desc}</p>
-
                 <div className="flex gap-3">
-                  {/* Go to Section */}
                   <button
                     className="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 text-sm font-semibold"
                     onClick={() => {
@@ -219,14 +205,12 @@ export default function SmartGrowthPathway() {
                   >
                     {step.action}
                   </button>
-
-                  {/* Mark Complete / Reopen */}
                   {step.status === "Completed" ? (
                     <button
                       className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-sm font-semibold"
                       onClick={() => updateStep(step.id, "Pending")}
                     >
-                      Reopen 🔄
+                      Reopen
                     </button>
                   ) : (
                     <button

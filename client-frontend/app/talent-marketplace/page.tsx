@@ -39,7 +39,7 @@ export default function TalentDashboard() {
       const res = await axios.get(`${API_BASE}/jobs`);
       setJobs(res.data || []);
     } catch (err) {
-      console.error("❌ Failed to fetch jobs", err);
+      console.error("Failed to fetch jobs", err);
     }
   };
 
@@ -62,10 +62,10 @@ export default function TalentDashboard() {
         deadline: "",
       });
       fetchJobs();
-      alert("✅ Job posted successfully!");
+      alert("Job posted successfully!");
     } catch (err) {
-      console.error("❌ Failed to post job", err);
-      alert("Failed to post job ❌");
+      console.error("Failed to post job", err);
+      alert("Failed to post job");
     } finally {
       setLoading(false);
     }
@@ -79,10 +79,10 @@ export default function TalentDashboard() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setJobs(jobs.filter((j) => j._id !== id));
-      alert("✅ Job deleted");
+      alert("Job deleted");
     } catch (err) {
-      console.error("❌ Failed to delete job", err);
-      alert("Failed to delete job ❌");
+      console.error("Failed to delete job", err);
+      alert("Failed to delete job");
     }
   };
 
@@ -91,8 +91,8 @@ export default function TalentDashboard() {
       const res = await axios.get(`${API_BASE}/jobs/${jobId}/applicants`);
       setShowApplicants({ jobId, applicants: res.data });
     } catch (err) {
-      console.error("❌ Failed to fetch applicants", err);
-      alert("Failed to load applicants ❌");
+      console.error("Failed to fetch applicants", err);
+      alert("Failed to load applicants");
     }
   };
 
@@ -101,7 +101,7 @@ export default function TalentDashboard() {
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 bg-clip-text text-transparent">
-            🏢 Startup Talent Dashboard
+            Startup Talent Dashboard
           </h1>
           <button
             onClick={() => setShowForm(true)}
@@ -160,7 +160,7 @@ export default function TalentDashboard() {
           </div>
         ) : (
           <div className="text-center text-gray-400 text-lg mt-20">
-            ❌ No jobs posted yet. Post your first job above.
+            No jobs posted yet. Post your first job above.
           </div>
         )}
       </div>
@@ -174,21 +174,17 @@ export default function TalentDashboard() {
             >
               ✕
             </button>
-            <h2 className="text-2xl font-bold mb-6">📝 Post a New Job</h2>
+            <h2 className="text-2xl font-bold mb-6">Post a New Job</h2>
 
             <form onSubmit={handlePostJob} className="space-y-4">
               {["title", "location", "salary", "deadline"].map((field) => (
                 <div key={field}>
-                  <label className="block text-sm mb-2 font-semibold capitalize">
-                    {field}
-                  </label>
+                  <label className="block text-sm mb-2 font-semibold capitalize">{field}</label>
                   <input
                     type={field === "deadline" ? "date" : "text"}
                     name={field}
                     value={(formData as any)[field]}
-                    onChange={(e) =>
-                      setFormData({ ...formData, [field]: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, [field]: e.target.value })}
                     className="w-full p-3 rounded-xl bg-gray-800 border border-gray-700 text-gray-200"
                     required
                   />
@@ -214,14 +210,13 @@ export default function TalentDashboard() {
                 disabled={loading}
                 className="w-full mt-6 py-3 bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 rounded-xl text-lg font-semibold hover:opacity-90 transition"
               >
-                {loading ? "Posting..." : "Post Job 🚀"}
+                {loading ? "Posting..." : "Post Job"}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* ✅ FIXED: Safe Applicant Mapping */}
       {showApplicants && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
           <div className="bg-gray-900 p-8 rounded-2xl w-full max-w-3xl border border-gray-700 relative max-h-[90vh] overflow-y-auto">
@@ -231,27 +226,24 @@ export default function TalentDashboard() {
             >
               ✕
             </button>
-            <h2 className="text-2xl font-bold mb-6">👥 Applicants</h2>
+            <h2 className="text-2xl font-bold mb-6">Applicants</h2>
 
             {showApplicants.applicants?.filter(Boolean).length > 0 ? (
               showApplicants.applicants
                 ?.filter(Boolean)
                 .map((a: any, i: number) => (
-                  <div
-                    key={i}
-                    className="p-4 mb-4 bg-gray-800/70 border border-gray-700 rounded-xl"
-                  >
+                  <div key={i} className="p-4 mb-4 bg-gray-800/70 border border-gray-700 rounded-xl">
                     <h3 className="text-xl font-semibold">{a?.name || "N/A"}</h3>
-                    <p className="text-gray-300">📧 {a?.email || "N/A"}</p>
-                    <p className="text-gray-300">💼 Experience: {a?.experience || "N/A"}</p>
-                    <p className="text-gray-300">💰 Expected Salary: {a?.expectedSalary || "N/A"}</p>
+                    <p className="text-gray-300">Email: {a?.email || "N/A"}</p>
+                    <p className="text-gray-300">Experience: {a?.experience || "N/A"}</p>
+                    <p className="text-gray-300">Expected Salary: {a?.expectedSalary || "N/A"}</p>
                     {a?.portfolio && (
                       <a
                         href={a?.portfolio}
                         target="_blank"
                         className="text-pink-400 underline mt-2 inline-block"
                       >
-                        🔗 View Portfolio
+                        View Portfolio
                       </a>
                     )}
                   </div>

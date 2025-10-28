@@ -18,6 +18,5 @@ export default function ClientLayoutHandler({ children }: { children: ReactNode 
     }
   }, []);
 
-  // ✅ Pass role into LayoutWrapper
   return <LayoutWrapper role={role}>{children}</LayoutWrapper>;
 }

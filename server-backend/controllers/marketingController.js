@@ -1,6 +1,5 @@
 const { PostModel, CampaignModel, SpotlightModel } = require("../models/Marketing");
 
-// ✅ Add Post
 const addPost = async (req, res) => {
   try {
     const post = new PostModel({ ...req.body, userId: req.user._id });
@@ -12,7 +11,6 @@ const addPost = async (req, res) => {
   }
 };
 
-// ✅ Get Posts
 const getPosts = async (req, res) => {
   try {
     const posts = await PostModel.find({ userId: req.user._id }).sort({ date: 1 });
@@ -23,7 +21,6 @@ const getPosts = async (req, res) => {
   }
 };
 
-// ✅ Add Campaign
 const addCampaign = async (req, res) => {
   try {
     const campaign = new CampaignModel({ ...req.body, userId: req.user._id });
@@ -35,7 +32,6 @@ const addCampaign = async (req, res) => {
   }
 };
 
-// ✅ Get Campaigns
 const getCampaigns = async (req, res) => {
   try {
     const campaigns = await CampaignModel.find({ userId: req.user._id }).sort({ date: 1 });
@@ -46,7 +42,6 @@ const getCampaigns = async (req, res) => {
   }
 };
 
-// ✅ Add Spotlight
 const addSpotlight = async (req, res) => {
   try {
     const spotlight = new SpotlightModel({ ...req.body, userId: req.user._id });
@@ -58,7 +53,6 @@ const addSpotlight = async (req, res) => {
   }
 };
 
-// ✅ Get Spotlights
 const getSpotlights = async (req, res) => {
   try {
     const spotlightApps = await SpotlightModel.find({ userId: req.user._id }).sort({ createdAt: -1 });
@@ -69,7 +63,6 @@ const getSpotlights = async (req, res) => {
   }
 };
 
-// ✅ Dashboard
 const getDashboard = async (req, res) => {
   try {
     const userId = req.user._id;

@@ -9,7 +9,6 @@ import toast, { Toaster } from "react-hot-toast";
 
 const LoginPage = () => {
   const router = useRouter();
-
   useEffect(() => {
     AOS.init({ duration: 1000, once: true });
   }, []);
@@ -23,45 +22,33 @@ const LoginPage = () => {
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     if (!email || !password || (role === "startup" && !startupName)) {
       toast.error("Please fill in all required fields!");
       return;
     }
-
     try {
       setLoading(true);
-
       const payload =
         role === "startup"
           ? { email, startupName, password }
           : { email, password };
-
       const res = await fetch("http://localhost:5000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        toast.error(data.message || "Login failed ❌");
+        toast.error(data.message || "Login failed");
       } else {
-        toast.success("Login successful ✅");
+        toast.success("Login successful");
         localStorage.setItem("token", data.token);
-
-        // ✅ Ensure role is always stored correctly
         const userWithRole = {
           ...data.user,
-          role: data?.user?.role || role, // fallback to selected toggle if backend doesn’t send role
+          role: data?.user?.role || role,
         };
-
         localStorage.setItem("user", JSON.stringify(userWithRole));
-
-        // ✅ Redirect based on role
         const userRole = userWithRole.role;
-
         if (userRole === "startup") {
           router.push("/dashboard");
         } else if (userRole === "freelancer" || userRole === "user") {
@@ -72,7 +59,7 @@ const LoginPage = () => {
       }
     } catch (error) {
       console.error("Login error:", error);
-      toast.error("Something went wrong ⚠️");
+      toast.error("Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -80,13 +67,9 @@ const LoginPage = () => {
 
   return (
     <main className="min-h-screen bg-gray-900 flex items-center justify-center pt-20 font-poppins relative overflow-hidden">
-      {/* Background Blobs */}
       <div className="absolute top-[-80px] left-[-80px] w-64 h-64 bg-pink-500 rounded-full opacity-30 blur-3xl animate-pulse"></div>
       <div className="absolute bottom-[-100px] right-[-100px] w-80 h-80 bg-purple-600 rounded-full opacity-20 blur-3xl animate-pulse"></div>
-
       <Toaster position="top-right" />
-
-      {/* Login Card */}
       <div
         className="w-full max-w-3xl bg-gray-800/70 border border-gray-700 rounded-3xl shadow-2xl p-12 relative z-10 hover:border-pink-500/50 transition"
         data-aos="fade-up"
@@ -94,8 +77,6 @@ const LoginPage = () => {
         <h2 className="text-4xl font-extrabold mb-10 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-center">
           Welcome Back
         </h2>
-
-        {/* Role Toggle */}
         <div className="flex gap-4 justify-center mb-8">
           <button
             type="button"
@@ -120,10 +101,7 @@ const LoginPage = () => {
             Startup
           </button>
         </div>
-
-        {/* Form */}
         <form className="space-y-6" onSubmit={handleLogin}>
-          {/* Email */}
           <div>
             <label className="block mb-2 text-gray-300 font-medium">Email</label>
             <input
@@ -135,8 +113,6 @@ const LoginPage = () => {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-
-          {/* Startup Name (only if startup) */}
           {role === "startup" && (
             <div>
               <label className="block mb-2 text-gray-300 font-medium">Startup Name</label>
@@ -150,8 +126,6 @@ const LoginPage = () => {
               />
             </div>
           )}
-
-          {/* Password */}
           <div className="relative">
             <label className="block mb-2 text-gray-300 font-medium">Password</label>
             <input
@@ -169,8 +143,6 @@ const LoginPage = () => {
               {showPassword ? <AiOutlineEyeInvisible size={22} /> : <AiOutlineEye size={22} />}
             </div>
           </div>
-
-          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
@@ -178,8 +150,6 @@ const LoginPage = () => {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
-
-          {/* Register Link */}
           <p className="text-center text-gray-400">
             Don’t have an account?{" "}
             <a

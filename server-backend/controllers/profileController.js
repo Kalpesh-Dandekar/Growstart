@@ -1,6 +1,5 @@
 const Profile = require("../models/Profile");
 
-// 📤 Get logged-in user's profile
 exports.getProfile = async (req, res) => {
   try {
     const profile = await Profile.findOne({ user: req.user._id });
@@ -12,7 +11,6 @@ exports.getProfile = async (req, res) => {
   }
 };
 
-// 📥 Create or update profile
 exports.saveProfile = async (req, res) => {
   try {
     console.log("Incoming profile body:", req.body);
@@ -33,6 +31,9 @@ exports.saveProfile = async (req, res) => {
       teamSize,
       stage,
       milestones,
+      rawMaterials,
+      goals,
+      collaborationInterest,
     } = req.body;
 
     const profileData = {
@@ -49,8 +50,22 @@ exports.saveProfile = async (req, res) => {
       location,
       foundedYear,
       teamSize,
-      stage: stage && stage.trim() !== "" ? stage : "Idea", // ✅ FIXED
+      stage: stage && stage.trim() !== "" ? stage : "Idea",
       milestones: Array.isArray(milestones) ? milestones : [],
+      rawMaterials: Array.isArray(rawMaterials)
+        ? rawMaterials
+        : typeof rawMaterials === "string" && rawMaterials.trim() !== ""
+        ? [rawMaterials]
+        : [],
+      goals: Array.isArray(goals)
+        ? goals
+        : typeof goals === "string" && goals.trim() !== ""
+        ? [goals]
+        : [],
+      collaborationInterest:
+        collaborationInterest && collaborationInterest.trim() !== ""
+          ? collaborationInterest
+          : "Other",
     };
 
     let profile = await Profile.findOne({ user: req.user._id });

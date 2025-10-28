@@ -38,7 +38,6 @@ type MarketingDash = {
 
 export default function DashboardPage() {
   const router = useRouter();
-
   const [loading, setLoading] = useState(true);
   const [collab, setCollab] = useState<CollabStats>({
     active: 0,
@@ -53,7 +52,6 @@ export default function DashboardPage() {
     recentActivity: [],
   });
   const [search, setSearch] = useState("");
-
   const token =
     typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const user =
@@ -63,19 +61,26 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const fetchAll = async () => {
+      if (!token) return;
       try {
-        const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-
-        const collabReq = fetch(`${API_BASE}/collaboration/stats`, { headers });
-        const mktReq = fetch(`${API_BASE}/marketing/dashboard`, { headers });
-        const jobsReq = fetch(`${API_BASE}/talent/jobs`, { headers });
-
+        setLoading(true);
+        const headers: HeadersInit = {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        };
+        const ts = Date.now();
+        const collabReq = fetch(`${API_BASE}/collaboration/stats?t=${ts}`, {
+          headers,
+        });
+        const mktReq = fetch(`${API_BASE}/marketing/dashboard?t=${ts}`, {
+          headers,
+        });
+        const jobsReq = fetch(`${API_BASE}/talent/jobs?t=${ts}`, { headers });
         const [collabRes, mktRes, jobsRes] = await Promise.all([
           collabReq,
           mktReq,
           jobsReq,
         ]);
-
         if (collabRes.ok) {
           const c = (await collabRes.json()) as CollabStats;
           setCollab({
@@ -83,8 +88,9 @@ export default function DashboardPage() {
             pending: c?.pending ?? 0,
             total: c?.total ?? 0,
           });
+        } else {
+          setCollab({ active: 0, pending: 0, total: 0 });
         }
-
         if (mktRes.ok) {
           const m = (await mktRes.json()) as MarketingDash;
           setMkt({
@@ -95,11 +101,19 @@ export default function DashboardPage() {
               ? m.recentActivity
               : [],
           });
+        } else {
+          setMkt({
+            postsCount: 0,
+            campaignsCount: 0,
+            spotlightCount: 0,
+            recentActivity: [],
+          });
         }
-
         if (jobsRes.ok) {
           const jobs = await jobsRes.json();
           setOpenJobs(Array.isArray(jobs) ? jobs.length : 0);
+        } else {
+          setOpenJobs(0);
         }
       } catch (e) {
         console.error("Dashboard fetch error:", e);
@@ -107,16 +121,13 @@ export default function DashboardPage() {
         setLoading(false);
       }
     };
-
     fetchAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [token]);
 
   const weeklyData = useMemo(() => {
     const baseApplications = Math.max(0, collab.total);
     const baseCollabs = Math.max(0, collab.active);
     const baseCampaigns = Math.max(0, mkt.campaignsCount);
-
     const makeSeries = (endValue: number) => {
       const w1 = Math.max(0, Math.round(endValue * 0.45));
       const w2 = Math.max(0, Math.round(endValue * 0.6));
@@ -125,42 +136,15 @@ export default function DashboardPage() {
       const w5 = endValue;
       return [w1, w2, w3, w4, w5];
     };
-
     const apps = makeSeries(baseApplications);
     const colls = makeSeries(baseCollabs);
     const camps = makeSeries(baseCampaigns);
-
     return [
-      {
-        week: "W1",
-        applications: apps[0],
-        collaborations: colls[0],
-        campaigns: camps[0],
-      },
-      {
-        week: "W2",
-        applications: apps[1],
-        collaborations: colls[1],
-        campaigns: camps[1],
-      },
-      {
-        week: "W3",
-        applications: apps[2],
-        collaborations: colls[2],
-        campaigns: camps[2],
-      },
-      {
-        week: "W4",
-        applications: apps[3],
-        collaborations: colls[3],
-        campaigns: camps[3],
-      },
-      {
-        week: "W5",
-        applications: apps[4],
-        collaborations: colls[4],
-        campaigns: camps[4],
-      },
+      { week: "W1", applications: apps[0], collaborations: colls[0], campaigns: camps[0] },
+      { week: "W2", applications: apps[1], collaborations: colls[1], campaigns: camps[1] },
+      { week: "W3", applications: apps[2], collaborations: colls[2], campaigns: camps[2] },
+      { week: "W4", applications: apps[3], collaborations: colls[3], campaigns: camps[3] },
+      { week: "W5", applications: apps[4], collaborations: colls[4], campaigns: camps[4] },
     ];
   }, [collab.total, collab.active, mkt.campaignsCount]);
 
@@ -196,30 +180,10 @@ export default function DashboardPage() {
   ];
 
   const quickActions = [
-    {
-      id: 1,
-      label: "Post Job",
-      icon: <PlusCircle className="w-6 h-6" />,
-      gradient: "from-pink-500 via-orange-400 to-yellow-400",
-    },
-    {
-      id: 2,
-      label: "View Applicants",
-      icon: <Users className="w-6 h-6" />,
-      gradient: "from-green-400 via-teal-400 to-blue-400",
-    },
-    {
-      id: 3,
-      label: "Launch Campaign",
-      icon: <Briefcase className="w-6 h-6" />,
-      gradient: "from-purple-500 via-pink-500 to-red-400",
-    },
-    {
-      id: 4,
-      label: "Analytics",
-      icon: <ChartBar className="w-6 h-6" />,
-      gradient: "from-orange-400 via-pink-500 to-purple-600",
-    },
+    { id: 1, label: "Post Job", icon: <PlusCircle className="w-6 h-6" />, gradient: "from-pink-500 via-orange-400 to-yellow-400" },
+    { id: 2, label: "View Applicants", icon: <Users className="w-6 h-6" />, gradient: "from-green-400 via-teal-400 to-blue-400" },
+    { id: 3, label: "Launch Campaign", icon: <Briefcase className="w-6 h-6" />, gradient: "from-purple-500 via-pink-500 to-red-400" },
+    { id: 4, label: "Analytics", icon: <ChartBar className="w-6 h-6" />, gradient: "from-orange-400 via-pink-500 to-purple-600" },
   ];
 
   const handleQuickAction = (id: number) => {
@@ -255,11 +219,10 @@ export default function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-gray-900 p-8 font-poppins text-white">
-      {/* Greeting + Notifications */}
       <div className="flex flex-col md:flex-row md:justify-between md:items-center mb-8 gap-4">
         <div>
           <h1 className="text-5xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-500 drop-shadow-lg">
-            Welcome Back, Startup 🚀
+            Welcome Back, Startup
           </h1>
           <p className="text-gray-400 text-lg">
             Here's a quick overview of your ecosystem today.
@@ -278,8 +241,6 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-
-      {/* ===== Top Stats ===== */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {stats.map((s) => (
           <motion.div
@@ -288,9 +249,7 @@ export default function DashboardPage() {
             className="bg-gray-800/70 rounded-2xl shadow-lg p-6 flex flex-col gap-4 border border-gray-700 hover:border-pink-500/50 transition"
           >
             <div className="flex items-center gap-4">
-              <div
-                className={`p-3 rounded-full bg-gradient-to-br ${s.gradient} flex items-center justify-center`}
-              >
+              <div className={`p-3 rounded-full bg-gradient-to-br ${s.gradient} flex items-center justify-center`}>
                 {s.icon}
               </div>
               <div>
@@ -309,8 +268,6 @@ export default function DashboardPage() {
           </motion.div>
         ))}
       </div>
-
-      {/* ===== Quick Actions ===== */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
         {quickActions.map((action) => (
           <motion.button
@@ -324,8 +281,6 @@ export default function DashboardPage() {
           </motion.button>
         ))}
       </div>
-
-      {/* ===== Search ===== */}
       <div className="mb-8">
         <input
           type="text"
@@ -335,8 +290,6 @@ export default function DashboardPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-
-      {/* ===== Recent Activities ===== */}
       <div className="bg-gray-800/70 rounded-2xl shadow-lg p-6 mb-8 border border-gray-700">
         <h2 className="text-2xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-500">
           Recent Activities
@@ -376,10 +329,7 @@ export default function DashboardPage() {
           <div className="text-gray-400">No recent activity yet.</div>
         )}
       </div>
-
-      {/* ===== Analytics (Charts) ===== */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Applications Line Chart */}
         <motion.div
           whileHover={{ scale: 1.02 }}
           className="bg-gray-800/70 rounded-2xl shadow-lg p-6 border border-gray-700"
@@ -393,17 +343,11 @@ export default function DashboardPage() {
                 data={weeklyData}
                 margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
               >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.1)"
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                 <XAxis dataKey="week" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
                 <Tooltip
-                  contentStyle={{
-                    background: "#111827",
-                    border: "1px solid #374151",
-                  }}
+                  contentStyle={{ background: "#111827", border: "1px solid #374151" }}
                   labelStyle={{ color: "#E5E7EB" }}
                 />
                 <Legend />
@@ -419,8 +363,6 @@ export default function DashboardPage() {
             </ResponsiveContainer>
           </div>
         </motion.div>
-
-        {/* Collaborations Bar Chart */}
         <motion.div
           whileHover={{ scale: 1.02 }}
           className="bg-gray-800/70 rounded-2xl shadow-lg p-6 border border-gray-700"
@@ -434,31 +376,19 @@ export default function DashboardPage() {
                 data={weeklyData}
                 margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
               >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.1)"
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                 <XAxis dataKey="week" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
                 <Tooltip
-                  contentStyle={{
-                    background: "#111827",
-                    border: "1px solid #374151",
-                  }}
+                  contentStyle={{ background: "#111827", border: "1px solid #374151" }}
                   labelStyle={{ color: "#E5E7EB" }}
                 />
                 <Legend />
-                <Bar
-                  dataKey="collaborations"
-                  fill="#60A5FA"
-                  radius={[6, 6, 0, 0]}
-                />
+                <Bar dataKey="collaborations" fill="#60A5FA" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </motion.div>
-
-        {/* Campaigns Area Chart */}
         <motion.div
           whileHover={{ scale: 1.02 }}
           className="md:col-span-2 bg-gray-800/70 rounded-2xl shadow-lg p-6 border border-gray-700"
@@ -472,29 +402,15 @@ export default function DashboardPage() {
               >
                 <defs>
                   <linearGradient id="colorCampaigns" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="5%"
-                      stopColor="#F59E0B"
-                      stopOpacity={0.8}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="#F59E0B"
-                      stopOpacity={0}
-                    />
+                    <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="#F59E0B" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.1)"
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                 <XAxis dataKey="week" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
                 <Tooltip
-                  contentStyle={{
-                    background: "#111827",
-                    border: "1px solid #374151",
-                  }}
+                  contentStyle={{ background: "#111827", border: "1px solid #374151" }}
                   labelStyle={{ color: "#E5E7EB" }}
                 />
                 <Area

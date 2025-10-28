@@ -27,10 +27,10 @@ export default function AIAdvisorPage() {
       if (data.success) {
         setResult(data.answer);
       } else {
-        setResult("⚠️ Something went wrong: " + (data.error || "Unknown error"));
+        setResult("Something went wrong: " + (data.error || "Unknown error"));
       }
     } catch (err) {
-      setResult("❌ Failed to connect to AI server.");
+      setResult("Failed to connect to AI server.");
     }
 
     setLoading(false);
@@ -38,10 +38,9 @@ export default function AIAdvisorPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center py-12 px-4">
-      <h1 className="text-3xl font-bold mb-6">🤖 AI Startup Advisor</h1>
+      <h1 className="text-3xl font-bold mb-6">AI Startup Advisor</h1>
 
       <div className="w-full max-w-3xl bg-white shadow-md rounded-lg p-6 space-y-6">
-        {/* Feature Selection */}
         <div>
           <label className="block text-lg font-semibold mb-2">Choose Feature:</label>
           <select
@@ -49,13 +48,12 @@ export default function AIAdvisorPage() {
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
-            <option value="idea-validator">💡 Startup Idea Validator</option>
-            <option value="pitch-deck">📊 Pitch Deck Outline Generator</option>
-            <option value="gtm-plan">🚀 Go-To-Market Strategy</option>
+            <option value="idea-validator">Startup Idea Validator</option>
+            <option value="pitch-deck">Pitch Deck Outline Generator</option>
+            <option value="gtm-plan">Go-To-Market Strategy</option>
           </select>
         </div>
 
-        {/* Idea Input */}
         <div>
           <label className="block text-lg font-semibold mb-2">Describe your startup or product:</label>
           <textarea
@@ -66,7 +64,6 @@ export default function AIAdvisorPage() {
           />
         </div>
 
-        {/* Generate Button */}
         <button
           onClick={handleSubmit}
           disabled={loading}
@@ -74,13 +71,12 @@ export default function AIAdvisorPage() {
             loading ? "bg-gray-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
           }`}
         >
-          {loading ? "⚙️ Generating..." : "🚀 Generate Advice"}
+          {loading ? "Generating..." : "Generate Advice"}
         </button>
 
-        {/* Result Box */}
         {result && (
           <div className="mt-6 bg-gray-100 p-4 rounded-lg border">
-            <h2 className="text-xl font-semibold mb-2">🧠 AI Response:</h2>
+            <h2 className="text-xl font-semibold mb-2">AI Response:</h2>
             <pre className="whitespace-pre-wrap text-gray-800">{result}</pre>
           </div>
         )}

@@ -1,13 +1,12 @@
 const Message = require("../models/Message");
 const User = require("../models/user");
 
-// ✅ Send a message
 const sendMessage = async (req, res) => {
   try {
     const { receiverId, content } = req.body;
 
     if (!receiverId || !content) {
-      return res.status(400).json({ message: "Receiver and content required ❌" });
+      return res.status(400).json({ message: "Receiver and content required" });
     }
 
     const newMessage = await Message.create({
@@ -20,11 +19,10 @@ const sendMessage = async (req, res) => {
     res.status(201).json(populated);
   } catch (error) {
     console.error("Send message error:", error);
-    res.status(500).json({ message: "Failed to send message ❌" });
+    res.status(500).json({ message: "Failed to send message" });
   }
 };
 
-// ✅ Get chat messages with a specific user
 const getMessages = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -42,23 +40,21 @@ const getMessages = async (req, res) => {
     res.json(messages);
   } catch (error) {
     console.error("Get messages error:", error);
-    res.status(500).json({ message: "Failed to fetch messages ❌" });
+    res.status(500).json({ message: "Failed to fetch messages" });
   }
 };
 
-// ✅ Get all conversations with last message
 const getConversations = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    // Find all messages involving the user
     const messages = await Message.aggregate([
       {
         $match: {
           $or: [{ sender: userId }, { receiver: userId }],
         },
       },
-      { $sort: { createdAt: -1 } }, // newest first
+      { $sort: { createdAt: -1 } },
       {
         $group: {
           _id: {
@@ -73,7 +69,6 @@ const getConversations = async (req, res) => {
       },
     ]);
 
-    // Populate user info for each conversation
     const results = await Promise.all(
       messages.map(async (m) => {
         const user = await User.findById(m._id).select(
@@ -92,7 +87,7 @@ const getConversations = async (req, res) => {
     res.json(results);
   } catch (error) {
     console.error("Get conversations error:", error);
-    res.status(500).json({ message: "Failed to fetch conversations ❌" });
+    res.status(500).json({ message: "Failed to fetch conversations" });
   }
 };
 

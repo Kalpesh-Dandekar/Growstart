@@ -25,7 +25,6 @@ const sections = [
 
 export default function Sidebar() {
   const pathname = usePathname();
-
   const mainSections = sections.slice(0, 4);
   const secondarySections = sections.slice(4);
 
@@ -63,7 +62,6 @@ export default function Sidebar() {
 
   return (
     <aside className="fixed top-0 left-0 h-screen w-72 bg-gray-900 border-r border-gray-800 flex flex-col justify-between p-6 shadow-xl">
-      {/* Brand / Logo */}
       <div className="text-3xl font-bold cursor-pointer select-none mb-12">
         <Link
           href="/"
@@ -72,15 +70,11 @@ export default function Sidebar() {
           GrowStart
         </Link>
       </div>
-
-      {/* Navigation */}
       <nav className="flex flex-col gap-3">
         {mainSections.map((s) => renderSection(s.href, s.label, s.icon, s.golden))}
         <div className="border-t border-gray-800 my-4" />
         {secondarySections.map((s) => renderSection(s.href, s.label, s.icon, s.golden))}
       </nav>
-
-      {/* Footer with Logout */}
       <div className="mt-auto pt-6 border-t border-gray-800 flex flex-col gap-4">
         <button
           onClick={handleLogout}

@@ -1,7 +1,5 @@
-// models/Job.js
 const mongoose = require("mongoose");
 
-// 📄 Applicant sub-schema (embedded inside Job)
 const applicantSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -11,29 +9,27 @@ const applicantSchema = new mongoose.Schema(
     experience: { type: String },
     expectedSalary: { type: String },
     coverLetter: { type: String },
-    resume: { type: String }, // filename or URL of uploaded resume
+    resume: { type: String },
   },
   { timestamps: true }
 );
 
-// 📦 Job schema
 const jobSchema = new mongoose.Schema(
   {
-    startup: { type: String, required: true }, // Startup name
+    startup: { type: String, required: true },
     title: { type: String, required: true },
-    type: { type: String, default: "Full-time" }, // Full-time, Part-time, Internship
+    type: { type: String, default: "Full-time" },
     location: { type: String, required: true },
     salary: { type: String },
     deadline: { type: String },
     skills: [{ type: String }],
     criteria: { type: String },
-    postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // startup user reference
-    applicants: [applicantSchema], // Embedded applicants list
+    postedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    applicants: [applicantSchema],
   },
   { timestamps: true }
 );
 
-// ✅ Index for faster queries (recommended)
 jobSchema.index({ title: 1, location: 1 });
 
 module.exports = mongoose.models.Job || mongoose.model("Job", jobSchema);

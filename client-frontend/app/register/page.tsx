@@ -20,11 +20,9 @@ export default function RegisterPage() {
     email: "",
     password: "",
     role: "freelancer",
-    // startup
     startupName: "",
     location: "",
     startupField: "",
-    // freelancer
     skills: "",
     experience: "",
     rate: "",
@@ -39,24 +37,20 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     try {
       const payload = {
         ...formData,
         role,
         skills: formData.skills ? formData.skills.split(",").map((s) => s.trim()) : [],
       };
-
       const res = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const data = await res.json();
-
       if (res.ok) {
-        toast.success(data.message || "Account created successfully! 🚀");
+        toast.success(data.message || "Account created successfully!");
         setStep(1);
         setFormData({
           username: "",
@@ -71,7 +65,7 @@ export default function RegisterPage() {
           rate: "",
         });
       } else {
-        toast.error(data.message || "Something went wrong ❌");
+        toast.error(data.message || "Something went wrong");
       }
     } catch (err) {
       toast.error("Server error. Please try again later.");
@@ -81,18 +75,13 @@ export default function RegisterPage() {
 
   return (
     <main className="relative min-h-screen flex items-start justify-center font-poppins overflow-hidden bg-gray-900 pt-28 px-4">
-      {/* Glowing background blobs */}
       <div className="absolute top-[-50px] left-[-50px] w-72 h-72 bg-pink-500 rounded-full opacity-30 blur-3xl animate-slowSpin"></div>
       <div className="absolute bottom-[-60px] right-[-60px] w-96 h-96 bg-purple-600 rounded-full opacity-30 blur-3xl animate-slowSpinReverse"></div>
-
       <Toaster position="top-right" reverseOrder={false} />
-
-      {/* Card */}
       <div
         className="w-full max-w-2xl md:max-w-3xl bg-gray-800/70 border border-gray-700 rounded-3xl shadow-2xl p-10 md:p-16 flex flex-col items-center z-10 hover:border-pink-500/50 transition"
         data-aos="fade-up"
       >
-        {/* Role Toggle */}
         <div className="flex gap-4 mb-6">
           <button
             type="button"
@@ -117,8 +106,6 @@ export default function RegisterPage() {
             Startup
           </button>
         </div>
-
-        {/* Step Labels */}
         <div className="flex justify-between w-full mb-2 text-gray-400 text-sm md:text-base font-medium">
           <span
             className={
@@ -139,15 +126,12 @@ export default function RegisterPage() {
             {role === "freelancer" ? "Profile Info" : "Startup Info"}
           </span>
         </div>
-
-        {/* Progress Bar */}
         <div className="w-full bg-gray-700 rounded-full h-2 mb-6">
           <div
             className="bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 h-2 rounded-full transition-all duration-500"
             style={{ width: step === 1 ? "50%" : "100%" }}
           />
         </div>
-
         <h1 className="text-3xl md:text-4xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 text-center">
           Join GrowStart
         </h1>
@@ -158,7 +142,6 @@ export default function RegisterPage() {
             ? "Tell us about your skills."
             : "Tell us about your startup."}
         </p>
-
         <form className="w-full space-y-4" onSubmit={handleSubmit}>
           {step === 1 ? (
             <>
@@ -289,7 +272,6 @@ export default function RegisterPage() {
             </>
           )}
         </form>
-
         <p className="text-gray-400 mt-6 text-sm text-center">
           Already have an account?{" "}
           <a
@@ -300,8 +282,6 @@ export default function RegisterPage() {
           </a>
         </p>
       </div>
-
-      {/* Animations */}
       <style jsx>{`
         @keyframes slowSpin {
           0% {
@@ -330,7 +310,6 @@ export default function RegisterPage() {
   );
 }
 
-// Reusable Input Component
 const InputField = ({ id, label, type, placeholder, value, onChange }: any) => (
   <div className="flex flex-col mb-4 w-full">
     <label htmlFor={id} className="mb-1 font-medium text-gray-300 text-base">

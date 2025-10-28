@@ -8,7 +8,6 @@ import Image from "next/image";
 
 const LandingPage: React.FC = () => {
   const [offsetY, setOffsetY] = useState(0);
-
   const handleScroll = () => setOffsetY(window.scrollY);
 
   useEffect(() => {
@@ -19,10 +18,7 @@ const LandingPage: React.FC = () => {
 
   return (
     <main className="bg-gray-900 text-white font-poppins min-h-screen overflow-x-hidden">
-      {/* Hero Section */}
       <section className="relative flex flex-col md:flex-row justify-center items-center min-h-[90vh] px-6 md:px-16 max-w-7xl mx-auto gap-10 overflow-hidden">
-        
-        {/* Parallax Background */}
         <div
           className="absolute inset-0 bg-gradient-to-r from-purple-700 via-pink-600 to-orange-500 opacity-20 -z-10 animate-pulse"
           style={{
@@ -30,8 +26,6 @@ const LandingPage: React.FC = () => {
             transition: "transform 0.1s linear",
           }}
         ></div>
-
-        {/* Left Content */}
         <div
           className="text-center md:text-left flex-1 z-10"
           data-aos="fade-right"
@@ -52,8 +46,6 @@ const LandingPage: React.FC = () => {
             </button>
           </div>
         </div>
-
-        {/* Right Hero Image */}
         <motion.div
           className="flex-1 relative z-10"
           style={{ transform: `translateY(${offsetY * 0.15}px)` }}
@@ -70,8 +62,6 @@ const LandingPage: React.FC = () => {
           />
         </motion.div>
       </section>
-
-      {/* Features Section */}
       <section className="py-20 px-6 max-w-7xl mx-auto text-center">
         <h2 className="text-4xl font-extrabold mb-16 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-orange-400">
           Key Features
@@ -95,8 +85,6 @@ const LandingPage: React.FC = () => {
           ))}
         </div>
       </section>
-
-      {/* Testimonials Section */}
       <section className="py-20 px-6 max-w-7xl mx-auto text-center">
         <h2 className="text-4xl font-extrabold mb-16 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-500 to-orange-400">
           What Startups Say
@@ -119,8 +107,6 @@ const LandingPage: React.FC = () => {
           ))}
         </div>
       </section>
-
-      {/* Footer */}
       <footer className="py-8 text-center text-gray-400 font-medium border-t border-gray-700">
         <p>© 2025 GrowStart. All rights reserved.</p>
       </footer>

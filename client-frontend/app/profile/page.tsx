@@ -13,6 +13,7 @@ import {
   HiOutlineBriefcase,
   HiOutlineCalendar,
   HiOutlineUsers,
+  HiOutlineLightBulb,
 } from "react-icons/hi";
 import { FaLinkedin, FaTwitter, FaInstagram, FaFacebook } from "react-icons/fa";
 
@@ -39,6 +40,9 @@ interface Profile {
   teamSize?: string;
   stage?: string;
   milestones?: string[];
+  rawMaterials?: string[];
+  goals?: string[];
+  collaborationInterest?: string;
 }
 
 const socialIcons: Record<keyof SocialLinks, JSX.Element> = {
@@ -73,38 +77,40 @@ export default function ProfilePage() {
     location: "",
     foundedYear: "",
     teamSize: "",
-    stage: "Idea", // ✅ default set here
+    stage: "Idea",
     milestones: [],
+    rawMaterials: [],
+    goals: [],
+    collaborationInterest: "",
   });
 
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
-  // ✅ Fetch profile
   useEffect(() => {
     const fetchProfile = async () => {
       if (!token) {
         setLoading(false);
         return;
       }
-
       try {
         const res = await axios.get(API_BASE, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = res.data.profile || res.data;
-
         setFormData({
           ...formData,
           ...data,
-          stage: data.stage || "Idea", // ✅ fallback if missing
+          stage: data.stage || "Idea",
+          milestones: data.milestones || [],
+          rawMaterials: data.rawMaterials || [],
+          goals: data.goals || [],
+          collaborationInterest: data.collaborationInterest || "",
           socialLinks: {
             linkedin: data.socialLinks?.linkedin || "",
             twitter: data.socialLinks?.twitter || "",
             instagram: data.socialLinks?.instagram || "",
             facebook: data.socialLinks?.facebook || "",
           },
-          milestones: data.milestones || [],
         });
         setProfile(data);
       } catch (err) {
@@ -114,11 +120,9 @@ export default function ProfilePage() {
         setLoading(false);
       }
     };
-
     fetchProfile();
   }, [token]);
 
-  // ✅ Handle input changes (supports input, textarea, select)
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -134,36 +138,35 @@ export default function ProfilePage() {
     }
   };
 
-  // ✅ Milestones handling
-  const handleMilestoneChange = (index: number, value: string) => {
-    const updated = [...(formData.milestones || [])];
+  const handleArrayChange = (field: "milestones" | "rawMaterials" | "goals", index: number, value: string) => {
+    const updated = [...(formData[field] || [])];
     updated[index] = value;
-    setFormData((prev) => ({ ...prev, milestones: updated }));
+    setFormData((prev) => ({ ...prev, [field]: updated }));
   };
 
-  const addMilestone = () => {
+  const addArrayItem = (field: "milestones" | "rawMaterials" | "goals") => {
     setFormData((prev) => ({
       ...prev,
-      milestones: [...(prev.milestones || []), ""],
+      [field]: [...(prev[field] || []), ""],
     }));
   };
 
-  const removeMilestone = (index: number) => {
-    const updated = [...(formData.milestones || [])];
+  const removeArrayItem = (field: "milestones" | "rawMaterials" | "goals", index: number) => {
+    const updated = [...(formData[field] || [])];
     updated.splice(index, 1);
-    setFormData((prev) => ({ ...prev, milestones: updated }));
+    setFormData((prev) => ({ ...prev, [field]: updated }));
   };
 
-  // ✅ Save profile
   const handleSave = async () => {
     if (!token) {
-      alert("Not authorized ❌");
+      alert("Not authorized");
       return;
     }
-
-    // ensure stage is never empty
+    if (!formData.username.trim() || !formData.startupName.trim()) {
+      alert("Username and Startup Name are required");
+      return;
+    }
     const payload = { ...formData, stage: formData.stage || "Idea" };
-
     try {
       const res = await axios.post(API_BASE, payload, {
         headers: { Authorization: `Bearer ${token}` },
@@ -171,10 +174,10 @@ export default function ProfilePage() {
       const data = res.data.profile || res.data;
       setProfile(data);
       setEditing(false);
-      alert("Profile updated ✅");
+      alert("Profile updated");
     } catch (err) {
       console.error("Save profile error:", err);
-      alert("Failed to save profile ❌");
+      alert("Failed to save profile");
     }
   };
 
@@ -194,85 +197,52 @@ export default function ProfilePage() {
         transition={{ duration: 0.5 }}
         className="max-w-6xl mx-auto"
       >
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 bg-clip-text text-transparent mb-2">
-            {profile ? "My Profile" : "Create Your Profile"}
-          </h1>
-          <p className="text-gray-400 text-lg">
-            Build a complete startup identity and boost visibility 🚀
-          </p>
-        </div>
-
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 bg-clip-text text-transparent mb-2">
+          {profile ? "My Profile" : "Create Your Profile"}
+        </h1>
+        <p className="text-gray-400 mb-8">Build your startup’s growth identity</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Founder Details */}
-          <InputField icon={<HiOutlineUser />} label="Founder Name" name="founderName" value={formData.founderName} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineUser />} label="Username" name="username" value={formData.username} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineOfficeBuilding />} label="Startup Name" name="startupName" value={formData.startupName} editing={editing} handleChange={handleChange} />
           <InputField icon={<HiOutlineMail />} label="Contact Email" name="contactEmail" value={formData.contactEmail} editing={editing} handleChange={handleChange} />
           <InputField icon={<HiOutlinePhone />} label="Contact Phone" name="contactPhone" value={formData.contactPhone} editing={editing} handleChange={handleChange} />
-
-          {/* Startup Info */}
-          <InputField icon={<HiOutlineOfficeBuilding />} label="Startup Name" name="startupName" value={formData.startupName} editing={editing} handleChange={handleChange} />
-          <InputField icon={<HiOutlineBriefcase />} label="Industry / Sector" name="industry" value={formData.industry} editing={editing} handleChange={handleChange} />
+          <InputField icon={<HiOutlineBriefcase />} label="Industry" name="industry" value={formData.industry} editing={editing} handleChange={handleChange} />
           <InputField icon={<HiOutlineLocationMarker />} label="Location" name="location" value={formData.location} editing={editing} handleChange={handleChange} />
           <InputField icon={<HiOutlineCalendar />} label="Founded Year" name="foundedYear" value={formData.foundedYear} editing={editing} handleChange={handleChange} />
           <InputField icon={<HiOutlineUsers />} label="Team Size" name="teamSize" value={formData.teamSize} editing={editing} handleChange={handleChange} />
-
-          {/* ✅ Startup Stage - dropdown */}
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-semibold mb-2">Startup Stage</h3>
-            {editing ? (
-              <select
-                name="stage"
-                value={formData.stage || "Idea"}
-                onChange={handleChange}
-                className="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200"
-              >
-                <option value="Idea">Idea</option>
-                <option value="MVP">MVP</option>
-                <option value="Growth">Growth</option>
-                <option value="Scaling">Scaling</option>
-                <option value="Established">Established</option>
-              </select>
-            ) : (
-              <p className="text-gray-400">{formData.stage || "Idea"}</p>
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-semibold mb-2">Description</h3>
-            {editing ? (
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                className="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200 min-h-[120px]"
-              />
-            ) : (
-              <p className="text-gray-400">
-                {formData.description || "No description provided"}
-              </p>
-            )}
-          </div>
-
-          {/* Website */}
-          <InputField icon={<HiOutlineGlobeAlt />} label="Website" name="website" value={formData.website} editing={editing} handleChange={handleChange} />
-
-          {/* Milestones */}
-          <div className="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-semibold mb-2">Milestones / Achievements</h3>
+        </div>
+        <div className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 mt-6">
+          <h3 className="text-xl font-semibold mb-2 flex items-center gap-2">
+            <HiOutlineLightBulb /> Collaboration Interest
+          </h3>
+          {editing ? (
+            <input
+              name="collaborationInterest"
+              value={formData.collaborationInterest || ""}
+              onChange={handleChange}
+              placeholder="e.g., Marketing, Product Development"
+              className="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200"
+            />
+          ) : (
+            <p className="text-gray-400">{formData.collaborationInterest || "Not specified"}</p>
+          )}
+        </div>
+        {["rawMaterials", "goals", "milestones"].map((field) => (
+          <div key={field} className="bg-gray-800/70 border border-gray-700 rounded-2xl shadow-lg p-6 mt-6">
+            <h3 className="text-xl font-semibold mb-3 capitalize">{field.replace(/([A-Z])/g, " $1")}</h3>
             {editing ? (
               <>
-                {formData.milestones?.map((m, i) => (
+                {(formData as any)[field]?.map((item: string, i: number) => (
                   <div key={i} className="flex gap-3 mb-3">
                     <input
                       type="text"
-                      value={m}
-                      onChange={(e) => handleMilestoneChange(i, e.target.value)}
+                      value={item}
+                      onChange={(e) => handleArrayChange(field as any, i, e.target.value)}
                       className="flex-1 p-3 rounded-xl bg-gray-900 border border-gray-700 text-gray-200"
-                      placeholder={`Milestone ${i + 1}`}
+                      placeholder={`Enter ${field.slice(0, -1)} ${i + 1}`}
                     />
                     <button
-                      onClick={() => removeMilestone(i)}
+                      onClick={() => removeArrayItem(field as any, i)}
                       className="px-3 py-2 bg-red-600 rounded-lg text-white hover:bg-red-500"
                     >
                       ✖
@@ -280,23 +250,21 @@ export default function ProfilePage() {
                   </div>
                 ))}
                 <button
-                  onClick={addMilestone}
+                  onClick={() => addArrayItem(field as any)}
                   className="mt-2 px-4 py-2 bg-gradient-to-r from-orange-400 via-pink-500 to-purple-600 rounded-xl text-white font-medium"
                 >
-                  + Add Milestone
+                  + Add {field.slice(0, -1)}
                 </button>
               </>
             ) : (
               <ul className="list-disc pl-6 text-gray-300">
-                {formData.milestones?.length
-                  ? formData.milestones.map((m, i) => <li key={i}>{m}</li>)
-                  : "No milestones added yet"}
+                {(formData as any)[field]?.length
+                  ? (formData as any)[field].map((m: string, i: number) => <li key={i}>{m}</li>)
+                  : "No entries added yet"}
               </ul>
             )}
           </div>
-        </div>
-
-        {/* Action Buttons */}
+        ))}
         <div className="mt-8 flex gap-4">
           {editing ? (
             <>
