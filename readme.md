@@ -16,8 +16,6 @@ GrowStart is a web platform that helps startups grow by giving them tools to bui
 - Database: MongoDB  
 - Authentication: JWT  
 - AI service: Separate microservice  
-- Hosting: Cloud platforms with Docker and CI/CD
 
 ## Credits
-- Project Lead: Kalpesh K. Dandekar  
-- Team Members: Aryan Dalvi, Atharva Bhopi , Khushi Chennuri
+Built by: Kalpesh K. Dandekar
